@@ -1,6 +1,6 @@
 # Project Notes (Living Document)
 
-Last updated: 2026-02-16
+Last updated: 2026-02-20
 
 ## Purpose
 This project builds a 3D world-twin simulation platform for climate crisis, biodiversity dynamics, adaptation/evolution signals, and migration-related decision support.
@@ -1563,3 +1563,262 @@ Next suggested step:
   - `PROJECT_NOTES.md`
 - Next suggested step:
   - Continue normal development from `C:\Users\Asus\Desktop\Projelerim\3b-dunya-ikizi`; always `cd` there before git commands.
+
+### 2026-02-20 (ALL-2300 baseline hardening: coverage, determinism, perf, run report)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Added long-horizon reference golden scenario:
+    - `golden/scenarios/s009_all2300_global_mid.json`
+    - `golden/expected/s009_all2300_global_mid_expected_metrics.json`
+  - Added automatic golden coverage matrix generator:
+    - `scripts/generate_coverage_matrix.py`
+    - generated docs output `docs/golden_coverage_matrix.md`
+  - Added deterministic checksum test for repeated same-seed runs:
+    - `tests/test_determinism.py`
+  - Added reference performance budget test for long-horizon scenario:
+    - `tests/test_performance_budget.py`
+  - Added run report generator from manifest:
+    - `scripts/generate_run_report.py`
+    - validation test: `tests/test_run_report.py`
+  - Integrated run report creation into offline demo packaging:
+    - `scripts/demo_offline.ps1`
+  - Simplified and normalized one-page demo operations guide:
+    - `docs/demo_runbook.md`
+- Why it changed:
+  - To move product value forward without new architecture risk: visible scenario coverage, explicit determinism/perf gates, and demo-ready report artifacts per run.
+- Which files were touched:
+  - `golden/scenarios/s009_all2300_global_mid.json`
+  - `golden/expected/s009_all2300_global_mid_expected_metrics.json`
+  - `scripts/generate_coverage_matrix.py`
+  - `docs/golden_coverage_matrix.md`
+  - `tests/test_determinism.py`
+  - `tests/test_performance_budget.py`
+  - `scripts/generate_run_report.py`
+  - `tests/test_run_report.py`
+  - `scripts/demo_offline.ps1`
+  - `docs/demo_runbook.md`
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `.venv/Scripts/python.exe -m pytest -q tests/test_run_report.py tests/test_determinism.py tests/test_performance_budget.py tests/test_golden_suite.py` -> passed.
+  - `powershell -ExecutionPolicy Bypass -File scripts/test_golden.ps1` -> passed (9 scenarios).
+  - `powershell -ExecutionPolicy Bypass -File scripts/demo_offline.ps1` -> passed (fixture + golden + run_report + package).
+  - `.venv/Scripts/python.exe -m ruff check scripts/generate_coverage_matrix.py scripts/generate_run_report.py tests/test_run_report.py tests/test_determinism.py tests/test_performance_budget.py` -> passed.
+- Next suggested step:
+  - Add the remaining ALL-2300 pack scenarios (`low`, `high`, `hotspot_zoom`, `sensitivity_mini`) and then wire a dedicated CI job to run only long-horizon determinism/perf gates on PRs that touch simulation core.
+
+### 2026-02-20 (Manifest unit test stabilization for geo-enabled environments)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Updated `tests/test_manifest.py` first manifest test to pass `auto_generate_cog=False` explicitly.
+  - Re-ran full suite after the fix.
+- Why it changed:
+  - In geo-enabled environments, automatic COG generation can populate `outputs.rasters`, which made the previous empty-list assertion environment-dependent.
+- Which files were touched:
+  - `tests/test_manifest.py`
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `.venv/Scripts/python.exe -m pytest -q` -> `25 passed, 1 skipped`.
+  - `.venv/Scripts/python.exe -m ruff check tests/test_manifest.py` -> passed.
+- Next suggested step:
+  - Keep manifest unit tests explicit about `auto_generate_stac` and `auto_generate_cog` flags so CI/local profiles stay deterministic.
+
+### 2026-02-20 (Simulation core modularization + ALL-2300 pack expansion)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Refactored simulation core to an orchestration-first engine model:
+    - `engine.py` now compiles timeline, runs per-tick `step(...)`, and measures via pure `score(...)`.
+  - Introduced array-native internal state model:
+    - `src/world_twin/simulation/state.py` with `N[cells,groups]`, `Z[cells,groups,traits]`, `V[cells,groups,traits]`.
+  - Added precomputed neighbor topology in grid:
+    - `neighbor_ptr`, `neighbor_index`, `neighbor_row_ids` in `src/world_twin/simulation/grid.py`.
+  - Added simulation component kernels under `components/`:
+    - `demography.py`, `dispersal.py`, `adaptation.py`, `step.py`.
+  - Reworked timeline module to compiled tick semantics:
+    - `compile_timeline(request, grid) -> CompiledTimeline` in `components/timeline.py`.
+  - Extended initializer for new state while preserving compatibility:
+    - `StateInitializer.initialize_state(...)` added; legacy `initialize(...)` still available.
+  - Extended scenario request metadata for research pack forcing hints:
+    - `ScenarioRequest.meta` in `src/world_twin/models/state.py`.
+  - Added optional ALL-2300 schema block:
+    - `contracts/scenario_spec.schema.json` now accepts top-level `all2300` object.
+  - Expanded golden scenarios with ALL-2300 reference pack files:
+    - `all2300_global_low.json`
+    - `all2300_global_mid.json`
+    - `all2300_global_high.json`
+    - `all2300_hotspot_zoom.json`
+    - `all2300_sensitivity_mini.json`
+  - Regenerated all expected golden snapshots to match new deterministic core behavior.
+  - Added determinism/invariant/component tests:
+    - `tests/test_determinism.py` updated
+    - `tests/test_determinism_sim.py`
+    - `tests/test_invariants.py`
+    - `tests/test_components_unit.py`
+    - `tests/test_performance_budget.py` retained and aligned with ALL-2300 scenario naming.
+  - Added CI quality gates:
+    - `determinism` job
+    - `perf-smoke` job
+    in `.github/workflows/ci.yml`.
+  - Updated docs and run instructions:
+    - `docs/architecture.md`, `README.md`
+    - regenerated `docs/golden_coverage_matrix.md`.
+- Why it changed:
+  - To lock engine boundaries (orchestration in engine, math kernels in components), improve determinism/performance confidence for long-horizon scenarios, and scale golden coverage toward ALL-2300 delivery goals.
+- Which files were touched:
+  - `.github/workflows/ci.yml`
+  - `contracts/scenario_spec.schema.json`
+  - `src/world_twin/models/state.py`
+  - `src/world_twin/simulation/engine.py`
+  - `src/world_twin/simulation/grid.py`
+  - `src/world_twin/simulation/state.py`
+  - `src/world_twin/simulation/components/__init__.py`
+  - `src/world_twin/simulation/components/initialization.py`
+  - `src/world_twin/simulation/components/timeline.py`
+  - `src/world_twin/simulation/components/scoring.py`
+  - `src/world_twin/simulation/components/demography.py`
+  - `src/world_twin/simulation/components/dispersal.py`
+  - `src/world_twin/simulation/components/adaptation.py`
+  - `src/world_twin/simulation/components/step.py`
+  - `tools/run_golden.py`
+  - `golden/scenarios/all2300_*.json` + `golden/scenarios/s009_all2300_global_mid.json`
+  - `golden/expected/*_expected_metrics.json` (all regenerated)
+  - `tests/test_determinism.py`
+  - `tests/test_determinism_sim.py`
+  - `tests/test_invariants.py`
+  - `tests/test_components_unit.py`
+  - `tests/test_performance_budget.py`
+  - `docs/architecture.md`
+  - `README.md`
+  - `scripts/generate_coverage_matrix.py`
+  - `docs/golden_coverage_matrix.md`
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `python -m ruff check src tests scripts tools` -> passed.
+  - `python -m pytest -q` -> `30 passed, 1 skipped`.
+  - `powershell -ExecutionPolicy Bypass -File scripts/test_golden.ps1` -> passed (14 scenarios).
+  - `python scripts/generate_coverage_matrix.py` -> outputs generated.
+- Next suggested step:
+  - Add a light CI path filter so `perf-smoke` and `determinism` run only when `src/world_twin/simulation/**`, `golden/**`, or core contracts/tests change.
+
+### 2026-02-20 (External repo inspection and test run: Downloads copies)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Inspected and test-ran both external directories:
+    - `C:/Users/Asus/Downloads/earth_twin_repo_rich_with_submodules`
+    - `C:/Users/Asus/Downloads/earth_twin_repo_rich_with_submodules (1)`
+  - Confirmed both directories are not git repos (no `.git`), so submodule/git status cannot be evaluated directly.
+  - Confirmed source trees are identical (hash-equal for source files; only `__pycache__/*.pyc` differ).
+  - Ran pytest in both directories using target `src` path.
+  - Identified common failing import in both copies:
+    - `ImportError: cannot import name 'ForcingField' from world_twin.models.adapters.base`
+    - root mismatch: `wrf_adapter.py` imports `ForcingField, ModelAdapter` but `base.py` defines `Forcing, ClimateAdapter`.
+  - Installed external repo dev requirements in local venv for test attempt and then restored this project dependencies back to pinned versions.
+- Why it changed:
+  - User requested review and testing of both downloaded repo copies.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Validation:
+  - External copy tests (both): fail at collection with same adapter import mismatch.
+  - Current project env restored: `pip install -r requirements-dev.txt`.
+  - Current project smoke check: `pytest -q tests/test_api.py` -> passed.
+- Next suggested step:
+  - In external repo, align adapter contracts by either:
+    - renaming base symbols to `ForcingField` and `ModelAdapter`, or
+    - updating `wrf_adapter.py` imports/usages to `Forcing` and `ClimateAdapter`.
+
+### 2026-02-20 (Safe external-submodule integration into main project)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Added optional submodule onboarding scripts to main repo:
+    - `scripts/add_submodules.sh`
+    - `scripts/add_submodules.ps1`
+  - Added submodule usage docs and third-party notice:
+    - `docs/SUBMODULES.md`
+    - `THIRD_PARTY_NOTICES.md`
+  - Added adapter scaffold package (optional, not wired into core runtime):
+    - `src/world_twin/models/adapters/base.py`
+    - `src/world_twin/models/adapters/_xarray.py`
+    - `src/world_twin/models/adapters/toy_climate.py`
+    - `src/world_twin/models/adapters/wrf_adapter.py`
+    - `src/world_twin/models/adapters/mitgcm_adapter.py`
+    - `src/world_twin/models/adapters/cesm_adapter.py`
+    - `src/world_twin/models/adapters/madingley_adapter.py`
+    - `src/world_twin/models/adapters/__init__.py`
+    - `src/world_twin/models/adapters/README.md`
+  - Updated `README.md` with optional submodule install commands and docs pointer.
+  - Added adapter smoke tests:
+    - `tests/test_adapters_stub.py`
+- Why it changed:
+  - User asked to review downloaded rich-with-submodules package and bring useful pieces into the main project without breaking the existing core.
+- Which files were touched:
+  - `scripts/add_submodules.sh`
+  - `scripts/add_submodules.ps1`
+  - `docs/SUBMODULES.md`
+  - `THIRD_PARTY_NOTICES.md`
+  - `src/world_twin/models/adapters/*`
+  - `README.md`
+  - `tests/test_adapters_stub.py`
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `python -m ruff check src tests scripts` -> passed.
+  - `python -m pytest -q` -> `32 passed, 1 skipped`.
+- Next suggested step:
+  - If you want, run `scripts/add_submodules.ps1 -Core` in a clean branch and commit generated `.gitmodules` + `external/*` pointers separately from application code changes.
+
+### 2026-02-20 (Core submodules added to main repository)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Executed core submodule installation in main repo:
+    - `scripts/add_submodules.ps1 -Core`
+    - `git submodule update --init --recursive`
+  - Added tracked submodule pointers:
+    - `external/cesiumjs`
+    - `external/mitgcm`
+    - `external/wrf`
+  - Registered `.gitmodules` with upstream URLs and recursive WRF nested submodules.
+- Why it changed:
+  - User approved moving from documentation-only setup to actual core submodule integration while keeping main project runtime unchanged.
+- Which files were touched:
+  - `.gitmodules`
+  - `external/cesiumjs` (submodule pointer)
+  - `external/mitgcm` (submodule pointer)
+  - `external/wrf` (submodule pointer)
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `git submodule status --recursive` -> all core submodules resolved.
+  - `python -m pytest -q` -> `32 passed, 1 skipped`.
+- Next suggested step:
+  - Commit submodule pointers separately (small, isolated commit) before continuing with additional ALL-2300/core code changes.
+
+### 2026-02-20 (Three-commit cleanup and branch stabilization)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Finalized the pending change set into a clean 3-commit structure:
+    - Commit-1: simulation core modularization and state kernel tests.
+    - Commit-2: ALL-2300 golden pack + determinism/perf CI gates + run report/coverage tooling.
+    - Commit-3: optional external submodule integration assets and adapter scaffolding.
+  - Kept API surface stable while isolating orchestration/core simulation changes from optional external model integration.
+- Why it changed:
+  - To reduce review risk before deadline and make rollback/cherry-pick easier per theme.
+- Which files were touched:
+  - `README.md`
+  - `.gitmodules`
+  - `THIRD_PARTY_NOTICES.md`
+  - `docs/SUBMODULES.md`
+  - `scripts/add_submodules.sh`
+  - `scripts/add_submodules.ps1`
+  - `src/world_twin/models/adapters/*`
+  - `tests/test_adapters_stub.py`
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `python -m pytest -q tests/test_components_unit.py tests/test_invariants.py tests/test_manifest.py` -> passed.
+  - `python -m pytest -q tests/test_determinism.py tests/test_determinism_sim.py tests/test_performance_budget.py tests/test_run_report.py tests/test_golden_suite.py` -> passed.
+  - Commit split verified with thematic staging boundaries.
+- Next suggested step:
+  - Push `main`, then watch GitHub Actions for the new `determinism` and `perf-smoke` jobs and fix only failing gates.

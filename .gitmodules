@@ -1,0 +1,9 @@
+[submodule "external/cesiumjs"]
+	path = external/cesiumjs
+	url = https://github.com/CesiumGS/cesium.git
+[submodule "external/mitgcm"]
+	path = external/mitgcm
+	url = https://github.com/MITgcm/MITgcm.git
+[submodule "external/wrf"]
+	path = external/wrf
+	url = https://github.com/wrf-model/WRF.git

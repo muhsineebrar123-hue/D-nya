@@ -15,6 +15,7 @@ Counterfactual iklim, biyoceitlilik, insan baskisi ve goc etkilerini ayni simül
 ## Ek dokuman
 - `docs/calisma_notu_nazim_2026-02-16.md`: Proje vizyonu, moduller, lisans stratejisi ve kalite metodolojisi calisma notu.
 - `docs/demo_runbook.md`: 23 Mart teslimi icin offline/hibrit demo calistirma adimlari.
+- `docs/SUBMODULES.md`: Opsiyonel external model submodule entegrasyon rehberi.
 
 ## Kalici not duzeni (oturumlar degisse de)
 - `AGENTS.md` dosyasini oku.
@@ -148,6 +149,12 @@ bash scripts/test_golden.sh
 .\scripts\test_golden.ps1
 ```
 
+Golden kapsama matrisi:
+```bat
+python scripts/generate_coverage_matrix.py
+```
+- Cikti: `docs/golden_coverage_matrix.md`
+
 Fixture pipeline (strict STAC + strict COG):
 ```bash
 bash scripts/test_fixture_pipeline.sh
@@ -163,6 +170,16 @@ Demo package:
 ```powershell
 .\scripts\demo_offline.ps1
 .\scripts\demo_hybrid.ps1 -ApiRoot http://127.0.0.1:8000
+```
+
+Opsiyonel external submodule kurulum:
+```bash
+bash scripts/add_submodules.sh --core
+git submodule update --init --recursive
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/add_submodules.ps1 -Core
+git submodule update --init --recursive
 ```
 
 Run manifest uretimi:
@@ -200,6 +217,8 @@ CI:
   - `lint` icinde contract validation da zorunlu (`scripts/validate_contracts.py`)
   - `test`: unit/API/smoke testleri
   - `golden`: deterministic golden scenario kosusu (`scripts/test_golden.sh`) + artifact upload
+  - `determinism`: ayni senaryo + ayni seed icin checksum esitligini dogrular
+  - `perf-smoke`: long-horizon referans senaryoda hiz kapisi
   - `cog-validation`: fixture pipeline ile strict STAC + strict COG dogrulama
   - `browser-smoke`: Playwright ile canli click-flow smoke testi
 
