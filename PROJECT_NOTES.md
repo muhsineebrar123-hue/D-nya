@@ -1313,3 +1313,18 @@ Next suggested step:
   - `PROJECT_NOTES.md`
 - Next suggested step:
   - Push `main` to `origin` (`git push -u origin main`) and verify workflows on GitHub Actions tab.
+
+### 2026-02-20 (Initial push verification to GitHub)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Verified repository is now linked to GitHub and branch tracking is active:
+    - `main...origin/main`
+  - Confirmed remote head commit exists:
+    - `git ls-remote --heads origin main` -> `33cc3da... refs/heads/main`
+- Why it changed:
+  - To confirm successful publication after initial push timeout in local terminal.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - Open GitHub Actions tab and check `.github/workflows/ci.yml` runs for the new `main` commit.
