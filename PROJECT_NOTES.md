@@ -1328,3 +1328,23 @@ Next suggested step:
   - `PROJECT_NOTES.md`
 - Next suggested step:
   - Open GitHub Actions tab and check `.github/workflows/ci.yml` runs for the new `main` commit.
+
+### 2026-02-20 (VS Code learning-first workspace profile)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Added repo-level VS Code extension recommendations:
+    - `.vscode/extensions.json`
+  - Added repo-level VS Code settings focused on fast feedback without over-automation:
+    - `.vscode/settings.json`
+    - Python interpreter, pytest defaults, Ruff formatter, Error Lens-friendly flow, ESLint/Prettier hooks, spell-check language/word list.
+  - Updated `README.md` with a short "VS Code hizli baslangic" section pointing to these workspace files.
+- Why it changed:
+  - To standardize local development ergonomics so contributors get immediate lint/test/type feedback and a consistent editor baseline.
+- Which files were touched:
+  - `.vscode/extensions.json`
+  - `.vscode/settings.json`
+  - `README.md`
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - Install recommended extensions from VS Code prompt, then run one local `pytest -q` and open a PR so CI validates the editor-profile changes.

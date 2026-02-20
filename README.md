@@ -21,6 +21,12 @@ Counterfactual iklim, biyoceitlilik, insan baskisi ve goc etkilerini ayni simül
 - `PROJECT_NOTES.md` dosyasini her gelistirme sonunda guncelle.
 - Yeni gelen kisi once `PROJECT_NOTES.md` okuyarak devam etmeli.
 
+## VS Code hizli baslangic
+- Repo icine ekip standardi olarak eklendi:
+  - `.vscode/extensions.json` (onerilen eklentiler)
+  - `.vscode/settings.json` (ogrenme-dostu varsayilanlar)
+- Ilk acilista `Install Recommended Extensions` secenegiyle tek seferde kurulum yap.
+
 ## API endpointleri
 - `GET /health`
 - `POST /simulate/run`
