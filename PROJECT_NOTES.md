@@ -1522,3 +1522,31 @@ Next suggested step:
   - `PROJECT_NOTES.md`
 - Next suggested step:
   - Click the header refresh icon, run `Getir`, then commit or stash local change before using `Çek, Gönder`.
+
+### 2026-02-20 (VS Code empty commit message cancellation guidance)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Interpreted the shared screenshot showing `Bos commit iletisi nedeniyle commit islemi iptal edildi`.
+  - Clarified that the file is already staged and commit fails only because message input is empty.
+  - Prepared click-by-click Turkish UI guidance for completing commit and optional push.
+- Why it changed:
+  - User shared a screenshot and needed immediate resolution for commit cancellation.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - Write a non-empty commit message in Source Control input, click checkmark to commit, then use `... > Gonder` (or `Cek, Gonder`).
+
+### 2026-02-20 (Wrong-directory commit error clarified from screenshots)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Confirmed screenshot issue: `git commit` and `git push` were run in `C:\Users\Asus` instead of repo root.
+  - Clarified that VS Code panel state is normal; only one modified file (`PROJECT_NOTES.md`) needs commit from the repository folder.
+  - Prepared exact Turkish UI and terminal path-first flow to finish commit/push without HEAD lock confusion.
+- Why it changed:
+  - User shared screenshots showing repeated `not a git repository` errors and requested direct help.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - Use `cd C:\Users\Asus\Desktop\Projelerim\3b-dunya-ikizi`, then commit/push from repo root (or use Source Control with a non-empty commit message).
