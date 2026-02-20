@@ -1862,3 +1862,24 @@ Next suggested step:
   - README/API/routes/scripts inventory reviewed.
 - Next suggested step:
   - Choose one immediate path: run demo package, run API+frontend smoke, or start ALL-2300 scenario iteration.
+
+### 2026-02-20 (Demo package dry-run: offline + hybrid fallback)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Executed `scripts/demo_offline.ps1` and generated a fresh offline package.
+  - Executed `scripts/demo_hybrid.ps1` against `http://127.0.0.1:8000` and verified fallback behavior when API is unreachable.
+  - Collected package content inventory for demo-readiness review.
+- Why it changed:
+  - To validate that release candidate flow is operable end-to-end and produce concrete artifact paths for demo usage.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Validation:
+  - Offline package created:
+    - `artifacts/demo_package/20260220T171453Z`
+  - Hybrid package created with fallback status:
+    - `artifacts/demo_package/20260220T171537Z`
+    - `live_ingest_status.json` indicates `attempted=true`, `success=false`, fallback preserved.
+  - Package includes manifest, run report (`json`+`md`), STAC catalog/items, COG rasters, and golden metrics.
+- Next suggested step:
+  - Start API (`scripts/start_dev.ps1`) and re-run `scripts/demo_hybrid.ps1` to capture a successful `live_ingest_result.json` for final demo evidence.
