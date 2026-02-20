@@ -1453,3 +1453,33 @@ Next suggested step:
   - `PROJECT_NOTES.md`
 - Next suggested step:
   - In VS Code, click refresh in Source Control (or reload window) and retry Sync; if needed, run `Git: Fetch` once before syncing.
+
+### 2026-02-20 (Plain-language explanation for VS Code sync issue)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Provided a simplified user-facing explanation of the VS Code `cannot lock ref 'HEAD'` error.
+  - Clarified that repository state is healthy; issue is VS Code cache/state mismatch.
+  - Shared minimal recovery steps (Refresh, Reload Window, Fetch, Sync).
+- Why it changed:
+  - User explicitly said the previous technical explanation was not clear.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - Follow the 3-step UI recovery flow in VS Code; if it still fails, run `git fetch --all --prune` and `git status -sb` in terminal.
+
+### 2026-02-20 (CLI command correction: wrong directory and merged commands)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Clarified why user commands failed in terminal:
+    - commands were run in `C:\Users\Asus` (not repo root)
+    - `pip3 --version` and `git fetch ...` were accidentally merged into one command
+    - Windows CMD may not have `python3`/`pip3` aliases even when `.venv` Python exists.
+  - Prepared a clean, copy-paste command block using repo path and `.venv\Scripts\python.exe`.
+- Why it changed:
+  - User shared terminal output showing command parsing and path-context errors.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - Run commands from repo root and verify `git status -sb` and Python from `.venv` before retrying VS Code sync.
