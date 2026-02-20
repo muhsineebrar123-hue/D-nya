@@ -1433,3 +1433,23 @@ Next suggested step:
   - `.venv/Scripts/python.exe -m pytest -q tests/test_api.py tests/test_fixture_pipeline.py` -> passed.
 - Next suggested step:
   - Push these updates and verify latest GitHub Actions `lint` + `cog-validation` jobs on `main`.
+
+### 2026-02-20 (VS Code HEAD lock mismatch diagnosis and sync recovery)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Investigated VS Code error:
+    - `cannot lock ref 'HEAD' ... expected <old_sha>`
+  - Verified repository is healthy and synchronized:
+    - `HEAD`, `origin/main`, and remote `main` are aligned at `39fc6ee...`
+    - no `.git/index.lock` present
+    - `git push` reports `Everything up-to-date`
+  - Ran explicit sync commands to clear stale UI state assumptions:
+    - `git fetch --all --prune`
+    - `git pull --ff-only origin main`
+- Why it changed:
+  - VS Code Git panel had stale expected SHA during a sync action, causing optimistic lock mismatch on HEAD.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - In VS Code, click refresh in Source Control (or reload window) and retry Sync; if needed, run `Git: Fetch` once before syncing.
