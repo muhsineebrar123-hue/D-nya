@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
+
 from world_twin.models.state import CompareRequest, ScenarioResult
+from world_twin.simulation.grid import Grid
+from world_twin.simulation.state import GROUP_BIODIVERSITY, GROUP_HABITAT, GROUP_HUMAN_PRESSURE, SimulationState
 
 
 @dataclass
@@ -83,3 +87,37 @@ class CompareScorer:
             delta_intervention_cost=float(candidate.total_intervention_cost - baseline.total_intervention_cost),
             recommendation=recommendation,
         )
+
+
+def score(
+    state: SimulationState,
+    env: dict[str, np.ndarray | float | str],
+    grid: Grid,
+    tick: int,
+) -> tuple[dict[str, float], dict[str, float]]:
+    del grid, tick  # reserved for future spatial and temporal weighting
+
+    habitat = np.clip(state.N[:, GROUP_HABITAT], 0.0, 1.0)
+    biodiversity = np.clip(state.N[:, GROUP_BIODIVERSITY], 0.0, 1.0)
+    human_pressure = np.clip(state.N[:, GROUP_HUMAN_PRESSURE], 0.0, 1.0)
+    uncertainty = np.clip(state.V.mean(axis=(1, 2)), 0.0, 1.0)
+    trait_target = np.array(env.get("trait_target", np.array([0.5, 0.5], dtype=np.float64)), dtype=np.float64)
+    trait_target = trait_target.reshape(1, 1, -1)
+    adaptation_gap = np.abs(state.Z - trait_target).mean(axis=(1, 2))
+
+    metrics = {
+        "mean_habitat": float(habitat.mean()),
+        "mean_biodiversity": float(biodiversity.mean()),
+        "mean_human_pressure": float(human_pressure.mean()),
+        "mean_uncertainty": float(uncertainty.mean()),
+        "endemism_proxy": float(np.clip((biodiversity * (1.0 - human_pressure)).mean(), 0.0, 1.0)),
+        "adaptation_risk": float(np.clip(adaptation_gap.mean(), 0.0, 1.0)),
+        "collapse_ratio": float(np.mean(habitat < 0.2)),
+    }
+    layer_summaries = {
+        "habitat_p10": float(np.percentile(habitat, 10)),
+        "habitat_p50": float(np.percentile(habitat, 50)),
+        "habitat_p90": float(np.percentile(habitat, 90)),
+        "uncertainty_p50": float(np.percentile(uncertainty, 50)),
+    }
+    return metrics, layer_summaries

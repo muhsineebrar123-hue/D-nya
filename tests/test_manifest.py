@@ -97,6 +97,7 @@ def test_build_run_manifest_writes_hash_chain(tmp_path: Path) -> None:
         engine_version="test-engine-sha",
         stac_items=["stac/item-1.json"],
         auto_generate_stac=False,
+        auto_generate_cog=False,
         reports=["runs/report-1.json"],
     )
     assert out_file.exists()

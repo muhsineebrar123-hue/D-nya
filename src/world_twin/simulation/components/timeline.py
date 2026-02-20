@@ -4,83 +4,65 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from world_twin.models.state import ScenarioRequest, TimelinePoint
-from world_twin.simulation.scenario import apply_ecological_feedback, apply_intervention
+from world_twin.models.state import ScenarioRequest
+from world_twin.simulation.grid import Grid
 
 
-@dataclass
-class TimelineRunResult:
-    points: list[TimelinePoint]
-    causal_trace: list[str]
-    total_intervention_cost: float
-    applied_interventions: int
-    mean_habitat: float
-    mean_biodiversity: float
-    mean_human_pressure: float
-    mean_uncertainty: float
+@dataclass(frozen=True)
+class TimelineTick:
+    step: int
+    env: dict[str, np.ndarray | float | str]
+    params: dict[str, float]
 
 
-class TimelineRunner:
-    def run(
-        self,
-        request: ScenarioRequest,
-        rng: np.random.Generator,
-        habitat: np.ndarray,
-        biodiversity: np.ndarray,
-        human_pressure: np.ndarray,
-        uncertainty: np.ndarray,
-        init_note: str | None,
-    ) -> TimelineRunResult:
-        causal_trace: list[str] = []
-        if init_note:
-            causal_trace.append(init_note)
+@dataclass(frozen=True)
+class CompiledTimeline:
+    ticks: tuple[TimelineTick, ...]
 
-        cumulative_intervention_cost = 0.0
-        applied_interventions = 0
-        points: list[TimelinePoint] = []
 
-        for step in range(request.steps):
-            habitat = np.clip(habitat + rng.normal(0.0, 0.01, habitat.shape), 0.0, 1.0)
-            biodiversity = np.clip(biodiversity + rng.normal(0.0, 0.008, biodiversity.shape), 0.0, 1.0)
-            human_pressure = np.clip(human_pressure + rng.normal(0.0, 0.01, human_pressure.shape), 0.0, 1.0)
-            uncertainty = np.clip(uncertainty + rng.normal(0.0, 0.005, uncertainty.shape), 0.0, 1.0)
+def _infer_band(request: ScenarioRequest) -> str:
+    raw_band = request.meta.get("band", "mid")
+    band = str(raw_band).strip().lower()
+    if band not in {"low", "mid", "high"}:
+        return "mid"
+    return band
 
-            habitat, biodiversity, human_pressure = apply_ecological_feedback(
-                habitat, biodiversity, human_pressure
-            )
 
-            for intervention in request.interventions:
-                habitat, biodiversity, human_pressure, uncertainty, cost_delta, applied, note = apply_intervention(
-                    habitat,
-                    biodiversity,
-                    human_pressure,
-                    uncertainty,
-                    intervention,
-                    step,
-                )
-                if applied:
-                    cumulative_intervention_cost += cost_delta
-                    applied_interventions += 1
-                    causal_trace.append(f"step={step}: {note} [cost+{cost_delta:.3f}]")
+def compile_timeline(request: ScenarioRequest, grid: Grid) -> CompiledTimeline:
+    band = _infer_band(request)
+    warming_rate = {"low": 0.0025, "mid": 0.005, "high": 0.008}[band]
+    step_denominator = max(request.steps - 1, 1)
 
-            points.append(
-                TimelinePoint(
-                    step=step,
-                    mean_habitat=float(habitat.mean()),
-                    mean_biodiversity=float(biodiversity.mean()),
-                    mean_human_pressure=float(human_pressure.mean()),
-                    mean_uncertainty=float(uncertainty.mean()),
-                    cumulative_intervention_cost=float(cumulative_intervention_cost),
-                )
-            )
-
-        return TimelineRunResult(
-            points=points,
-            causal_trace=causal_trace[:20],
-            total_intervention_cost=float(cumulative_intervention_cost),
-            applied_interventions=applied_interventions,
-            mean_habitat=float(habitat.mean()),
-            mean_biodiversity=float(biodiversity.mean()),
-            mean_human_pressure=float(human_pressure.mean()),
-            mean_uncertainty=float(uncertainty.mean()),
+    ticks: list[TimelineTick] = []
+    for step in range(request.steps):
+        t = step / step_denominator
+        warming_shift = warming_rate * t
+        disturbance = 0.01 + (0.03 * t) + warming_shift
+        carrying_capacity = max(0.35, 0.95 - 0.2 * t - warming_shift)
+        trait_target = np.array(
+            [
+                0.50 + 0.18 * t + warming_shift,
+                0.50 - 0.08 * t,
+            ],
+            dtype=np.float64,
         )
+
+        params = {
+            "demography_rate": 0.06,
+            "mortality_rate": 0.03 + (0.02 * t),
+            "dispersal_rate": float(request.meta.get("dispersal_rate", 0.08)),
+            "adaptation_rate": float(request.meta.get("adaptation_rate", 0.06)),
+            "adaptation_noise": float(request.meta.get("adaptation_noise", 0.008)),
+        }
+        env = {
+            "band": band,
+            "warming_shift": float(warming_shift),
+            "disturbance": float(disturbance),
+            "carrying_capacity": float(carrying_capacity),
+            "trait_target": trait_target,
+            "cell_count": float(grid.size()),
+        }
+        ticks.append(TimelineTick(step=step, env=env, params=params))
+
+    return CompiledTimeline(ticks=tuple(ticks))
+

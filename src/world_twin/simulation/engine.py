@@ -14,8 +14,9 @@ from world_twin.models.state import (
     ScenarioRequest,
     ScenarioResult,
     ScenarioTimelineResult,
+    TimelinePoint,
 )
-from world_twin.simulation.components import CompareScorer, StateInitializer, TimelineRunner
+from world_twin.simulation.components import CompareScorer, StateInitializer, compile_timeline, score, step
 from world_twin.simulation.grid import Grid
 
 
@@ -24,33 +25,66 @@ class SimulationEngine:
         self.grid = grid or Grid()
         self.processed_root = processed_root or Path("data/processed")
         self.state_initializer = StateInitializer(grid=self.grid, processed_root=self.processed_root)
-        self.timeline_runner = TimelineRunner()
         self.compare_scorer = CompareScorer()
 
     def run_timeline(self, request: ScenarioRequest) -> ScenarioTimelineResult:
         rng = np.random.default_rng(request.seed)
-        habitat, biodiversity, human_pressure, uncertainty, init_note = self.state_initializer.initialize(rng, request)
-        timeline_result = self.timeline_runner.run(
-            request=request,
-            rng=rng,
-            habitat=habitat,
-            biodiversity=biodiversity,
-            human_pressure=human_pressure,
-            uncertainty=uncertainty,
-            init_note=init_note,
-        )
+        state, init_note = self.state_initializer.initialize_state(rng=rng, request=request)
+        timeline = compile_timeline(request=request, grid=self.grid)
+
+        causal_trace: list[str] = []
+        if init_note:
+            causal_trace.append(init_note)
+
+        cumulative_intervention_cost = 0.0
+        applied_interventions = 0
+        points: list[TimelinePoint] = []
+        final_metrics: dict[str, float] = {
+            "mean_habitat": 0.0,
+            "mean_biodiversity": 0.0,
+            "mean_human_pressure": 0.0,
+            "mean_uncertainty": 0.0,
+        }
+
+        for tick in timeline.ticks:
+            state, step_cost, step_applied, step_notes = step(
+                state=state,
+                env=tick.env,
+                grid=self.grid,
+                params=tick.params,
+                rng=rng,
+                interventions=request.interventions,
+                step_index=tick.step,
+            )
+            metrics, _layer_summaries = score(state=state, env=tick.env, grid=self.grid, tick=tick.step)
+            final_metrics = metrics
+            cumulative_intervention_cost += step_cost
+            applied_interventions += step_applied
+            for note in step_notes:
+                causal_trace.append(f"step={tick.step}: {note} [cost+{step_cost:.3f}]")
+
+            points.append(
+                TimelinePoint(
+                    step=tick.step,
+                    mean_habitat=metrics["mean_habitat"],
+                    mean_biodiversity=metrics["mean_biodiversity"],
+                    mean_human_pressure=metrics["mean_human_pressure"],
+                    mean_uncertainty=metrics["mean_uncertainty"],
+                    cumulative_intervention_cost=float(cumulative_intervention_cost),
+                )
+            )
 
         final = ScenarioResult(
             scenario_id=request.scenario_id,
-            mean_habitat=timeline_result.mean_habitat,
-            mean_biodiversity=timeline_result.mean_biodiversity,
-            mean_human_pressure=timeline_result.mean_human_pressure,
-            mean_uncertainty=timeline_result.mean_uncertainty,
-            total_intervention_cost=timeline_result.total_intervention_cost,
-            applied_interventions=timeline_result.applied_interventions,
-            causal_trace=timeline_result.causal_trace,
+            mean_habitat=final_metrics["mean_habitat"],
+            mean_biodiversity=final_metrics["mean_biodiversity"],
+            mean_human_pressure=final_metrics["mean_human_pressure"],
+            mean_uncertainty=final_metrics["mean_uncertainty"],
+            total_intervention_cost=float(cumulative_intervention_cost),
+            applied_interventions=applied_interventions,
+            causal_trace=causal_trace[:20],
         )
-        return ScenarioTimelineResult(scenario_id=request.scenario_id, points=timeline_result.points, final=final)
+        return ScenarioTimelineResult(scenario_id=request.scenario_id, points=points, final=final)
 
     def run(self, request: ScenarioRequest) -> ScenarioResult:
         return self.run_timeline(request).final

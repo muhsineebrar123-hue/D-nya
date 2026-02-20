@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -46,6 +46,10 @@ class ScenarioRequest(BaseModel):
     feature_file: str | None = Field(
         default=None,
         description="Optional explicit path to processed features.json. Overrides feature_run_id when set.",
+    )
+    meta: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Optional scenario metadata (e.g. climate band or research pack tags).",
     )
 
 
