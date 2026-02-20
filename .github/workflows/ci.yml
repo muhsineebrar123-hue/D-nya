@@ -47,8 +47,8 @@ jobs:
 
       - name: Install geo deps (binary-only, for strict STAC)
         run: |
-          python -m pip install --only-binary=:all: --upgrade -r requirements-geo.txt
-          python -c "import rasterio; print('rasterio', rasterio.__version__)"
+          python -m pip install --only-binary=:all: --upgrade --force-reinstall -r requirements-geo.txt
+          python tools/check_geo_deps.py --require-rio-cogeo --context ci-lint
 
       - name: Run extended contract checks
         env:
@@ -177,7 +177,7 @@ jobs:
           pip install -r requirements-dev.txt
           pip install --only-binary=:all: --upgrade --force-reinstall -r requirements-geo.txt
           pip install -e . --no-deps
-          python -c "import rasterio; print('rasterio', rasterio.__version__)"
+          python tools/check_geo_deps.py --require-rio-cogeo --context ci-cog-validation
 
       - name: Run fixture pipeline with strict STAC/COG validation
         env:

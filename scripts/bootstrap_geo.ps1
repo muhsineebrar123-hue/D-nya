@@ -1,6 +1,8 @@
 Param(
     [string]$PythonExe = "",
-    [switch]$InstallCore
+    [switch]$InstallCore,
+    [switch]$SkipCore,
+    [switch]$SkipFixture
 )
 
 $ErrorActionPreference = "Stop"
@@ -19,7 +21,8 @@ $env:PIP_RETRIES = "10"
 
 Write-Host "[bootstrap-geo] using python: $PythonExe"
 
-if ($InstallCore) {
+$ShouldInstallCore = $InstallCore -or -not $SkipCore
+if ($ShouldInstallCore) {
     Write-Host "[bootstrap-geo] installing core/dev dependencies"
     & $PythonExe -m pip install --upgrade pip
     if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed" }
@@ -35,10 +38,18 @@ if ($LASTEXITCODE -ne 0) {
     throw "geo dependency install failed (binary-only)"
 }
 
-Write-Host "[bootstrap-geo] validating imports"
-& $PythonExe -c "import rasterio, rio_cogeo; print('rasterio', rasterio.__version__); print('rio_cogeo', rio_cogeo.__version__)"
+Write-Host "[bootstrap-geo] validating geo profile"
+& $PythonExe (Join-Path $ProjectRoot "tools/check_geo_deps.py") --require-rio-cogeo --context bootstrap-geo
 if ($LASTEXITCODE -ne 0) {
     throw "geo dependency import check failed"
+}
+
+if (-not $SkipFixture) {
+    Write-Host "[bootstrap-geo] running strict fixture pipeline"
+    & (Join-Path $ProjectRoot "scripts/test_fixture_pipeline.ps1") -PythonExe $PythonExe
+    if ($LASTEXITCODE -ne 0) {
+        throw "fixture pipeline failed after geo bootstrap"
+    }
 }
 
 Write-Host "OK: bootstrap_geo.ps1"

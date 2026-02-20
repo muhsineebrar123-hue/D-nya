@@ -31,12 +31,8 @@ to_py_path() {
   fi
 }
 
-if ! "$PY_BIN" -c "import rasterio, rio_cogeo" >/dev/null 2>&1; then
-  echo "[fixture] missing geo profile dependencies (rasterio/rio_cogeo)."
-  echo "[fixture] install with: pip install --only-binary=:all: -r requirements-geo.txt"
-  echo "[fixture] or: pip install -e \".[geo]\""
-  exit 1
-fi
+echo "[fixture] checking geo dependencies"
+"$PY_BIN" "$(to_py_path "$ROOT/tools/check_geo_deps.py")" --require-rio-cogeo --context fixture-pipeline
 
 rm -rf "$OUT_ROOT"
 mkdir -p "$OUT_ROOT"

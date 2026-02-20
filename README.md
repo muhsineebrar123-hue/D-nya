@@ -93,8 +93,12 @@ pip install -e ".[geo]"
 
 Windows bootstrap:
 ```powershell
-.\scripts\bootstrap_geo.ps1 -InstallCore
+.\scripts\bootstrap_geo.ps1
 ```
+Not:
+- Varsayilan olarak core/dev + geo kurulumunu yapar ve strict fixture pipeline'i da calistirir.
+- Sadece kurulum yapmak icin: `.\scripts\bootstrap_geo.ps1 -SkipFixture`
+- Core/dev kurulumunu atlamak icin: `.\scripts\bootstrap_geo.ps1 -SkipCore`
 
 Test:
 ```bat

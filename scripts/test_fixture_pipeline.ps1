@@ -16,9 +16,10 @@ if ([string]::IsNullOrWhiteSpace($PythonExe)) {
     }
 }
 
-& $PythonExe -c "import rasterio, rio_cogeo"
+Write-Host "[fixture] checking geo dependencies"
+& $PythonExe (Join-Path $ProjectRoot "tools/check_geo_deps.py") --require-rio-cogeo --context fixture-pipeline
 if ($LASTEXITCODE -ne 0) {
-    throw "Missing geo profile dependencies (rasterio/rio_cogeo). Install with: pip install --only-binary=:all: -r requirements-geo.txt or pip install -e .[geo]"
+    throw "Missing geo profile dependencies. Install with: .\scripts\bootstrap_geo.ps1 or pip install --only-binary=:all: --upgrade --force-reinstall -r requirements-geo.txt"
 }
 
 if (Test-Path $OutRoot) {

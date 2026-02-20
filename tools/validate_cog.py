@@ -2,9 +2,19 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+
+
+def resolve_rio_executable() -> str | None:
+    exe_name = "rio.exe" if os.name == "nt" else "rio"
+    local_candidate = Path(sys.executable).parent / exe_name
+    if local_candidate.exists():
+        return str(local_candidate)
+    return shutil.which("rio")
 
 
 def main() -> int:
@@ -32,7 +42,8 @@ def main() -> int:
         print(f"{message} (skipping)")
         return 0
 
-    if shutil.which("rio") is None:
+    rio_exe = resolve_rio_executable()
+    if rio_exe is None:
         message = "[cog] rio CLI not found"
         if args.strict:
             print(f"{message}; strict validation requires rio-cogeo CLI")
@@ -43,7 +54,7 @@ def main() -> int:
     ok = True
     for path in tifs:
         print(f"[cog] validating: {path}")
-        cmd = ["rio", "cogeo", "validate"]
+        cmd = [rio_exe, "cogeo", "validate"]
         if args.strict:
             cmd.append("--strict")
         cmd.append(str(path))

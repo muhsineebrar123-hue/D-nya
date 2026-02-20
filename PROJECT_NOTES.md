@@ -1348,3 +1348,44 @@ Next suggested step:
   - `PROJECT_NOTES.md`
 - Next suggested step:
   - Install recommended extensions from VS Code prompt, then run one local `pytest -q` and open a PR so CI validates the editor-profile changes.
+
+### 2026-02-20 (Geo profile determinism hardening: CI + Windows local)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Added a unified geo dependency checker:
+    - `tools/check_geo_deps.py`
+    - validates `rasterio` and optional `rio_cogeo` with actionable install hints.
+  - Updated strict fixture scripts to use the shared checker:
+    - `scripts/test_fixture_pipeline.sh`
+    - `scripts/test_fixture_pipeline.ps1`
+  - Hardened `scripts/bootstrap_geo.ps1` to be one-command deterministic by default:
+    - now installs core/dev deps by default (unless `-SkipCore`)
+    - installs geo deps with binary-only + force-reinstall
+    - validates geo deps via shared checker
+    - runs strict fixture pipeline by default (unless `-SkipFixture`)
+  - Improved COG validator executable discovery:
+    - `tools/validate_cog.py` now resolves `rio(.exe)` from the active Python venv first, then PATH.
+  - Tightened CI geo checks:
+    - `.github/workflows/ci.yml` `lint` geo install now uses `--upgrade --force-reinstall`
+    - `lint` and `cog-validation` use `tools/check_geo_deps.py` sanity checks after install.
+  - Updated docs:
+    - `README.md` bootstrap usage now reflects default full setup + fixture behavior.
+- Why it changed:
+  - To close the remaining non-deterministic edge cases in strict COG/STAC fixture validation between Ubuntu CI and Windows local environments.
+- Which files were touched:
+  - `.github/workflows/ci.yml`
+  - `scripts/bootstrap_geo.ps1`
+  - `scripts/test_fixture_pipeline.ps1`
+  - `scripts/test_fixture_pipeline.sh`
+  - `tools/check_geo_deps.py`
+  - `tools/validate_cog.py`
+  - `README.md`
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `powershell -ExecutionPolicy Bypass -File scripts/test_fixture_pipeline.ps1` -> passed.
+  - `powershell -ExecutionPolicy Bypass -File scripts/bootstrap_geo.ps1` -> passed.
+  - `.venv/Scripts/python.exe -m pytest -q tests/test_cog.py tests/test_fixture_pipeline.py tests/test_api.py` -> passed.
+  - `.venv/Scripts/python.exe -m ruff check scripts tools` -> passed.
+- Next suggested step:
+  - Open latest GitHub Actions run and confirm `lint` and `cog-validation` both stay green with the new shared geo checks.
