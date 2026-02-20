@@ -26,6 +26,20 @@ Counterfactual iklim, biyoceitlilik, insan baskisi ve goc etkilerini ayni simül
   - `.vscode/extensions.json` (onerilen eklentiler)
   - `.vscode/settings.json` (ogrenme-dostu varsayilanlar)
 - Ilk acilista `Install Recommended Extensions` secenegiyle tek seferde kurulum yap.
+- Windows tarafinda eklentileri otomatik kurmak icin:
+```powershell
+.\scripts\setup_vscode_extensions.ps1
+```
+
+## WSL + Codex hizli kurulum
+- Ubuntu WSL ortami icinde tek komut:
+```bash
+bash scripts/setup_wsl_dev.sh
+```
+- Kurulum sonrasi hizli kontrol:
+```bash
+bash scripts/check_wsl_dev_env.sh
+```
 
 ## API endpointleri
 - `GET /health`

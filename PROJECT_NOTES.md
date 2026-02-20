@@ -1389,3 +1389,47 @@ Next suggested step:
   - `.venv/Scripts/python.exe -m ruff check scripts tools` -> passed.
 - Next suggested step:
   - Open latest GitHub Actions run and confirm `lint` and `cog-validation` both stay green with the new shared geo checks.
+
+### 2026-02-20 (WSL/Codex onboarding automation + geo gate validation)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Added WSL onboarding scripts for repeatable local environment setup:
+    - `scripts/setup_wsl_dev.sh` (Ubuntu packages + nvm + Node LTS + Codex CLI + default Codex config)
+    - `scripts/check_wsl_dev_env.sh` (quick verification for git/rg/fd/jq/python/codex)
+  - Added VS Code extension bootstrap script:
+    - `scripts/setup_vscode_extensions.ps1`
+  - Added a shared geo dependency checker:
+    - `tools/check_geo_deps.py`
+    - strict fixture scripts now call it (`scripts/test_fixture_pipeline.sh`, `scripts/test_fixture_pipeline.ps1`)
+  - Hardened bootstrap and validation flow:
+    - `scripts/bootstrap_geo.ps1` now defaults to full deterministic path (core/dev + geo + strict fixture), supports `-SkipCore` and `-SkipFixture`.
+    - `tools/validate_cog.py` now resolves `rio(.exe)` from active venv before PATH, fixing Windows strict validation.
+  - CI tightened around shared geo checks:
+    - `.github/workflows/ci.yml` `lint` and `cog-validation` call `tools/check_geo_deps.py` after geo installs.
+  - Documentation updates:
+    - `README.md` now includes WSL/Codex quick setup and VS Code extension bootstrap commands.
+    - `.vscode/extensions.json` now also recommends `openai.codex`.
+    - `.gitignore` now ignores `*.egg-info/`.
+- Why it changed:
+  - To make developer onboarding reproducible while keeping strict COG/STAC fixture gate deterministic across CI and Windows local.
+- Which files were touched:
+  - `.github/workflows/ci.yml`
+  - `.gitignore`
+  - `.vscode/extensions.json`
+  - `README.md`
+  - `scripts/bootstrap_geo.ps1`
+  - `scripts/setup_wsl_dev.sh`
+  - `scripts/check_wsl_dev_env.sh`
+  - `scripts/setup_vscode_extensions.ps1`
+  - `scripts/test_fixture_pipeline.ps1`
+  - `scripts/test_fixture_pipeline.sh`
+  - `tools/check_geo_deps.py`
+  - `tools/validate_cog.py`
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `.venv/Scripts/python.exe tools/check_geo_deps.py --require-rio-cogeo --context local-smoke` -> passed.
+  - `powershell -ExecutionPolicy Bypass -File scripts/test_fixture_pipeline.ps1` -> passed.
+  - `.venv/Scripts/python.exe -m pytest -q tests/test_api.py tests/test_fixture_pipeline.py` -> passed.
+- Next suggested step:
+  - Push these updates and verify latest GitHub Actions `lint` + `cog-validation` jobs on `main`.

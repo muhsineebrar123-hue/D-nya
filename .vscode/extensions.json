@@ -3,6 +3,7 @@
     "ms-python.python",
     "ms-python.vscode-pylance",
     "charliermarsh.ruff",
+    "openai.codex",
     "usernamehw.errorlens",
     "hbenl.vscode-test-explorer",
     "eamodio.gitlens",
