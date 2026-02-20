@@ -1846,3 +1846,19 @@ Next suggested step:
   - `pytest -q tests/test_frontend_browser_smoke.py` -> passed.
 - Next suggested step:
   - Run `gh auth login` (or set `GH_TOKEN`) to inspect live GitHub Actions job logs directly from terminal when needed.
+
+### 2026-02-20 (Operational status snapshot: what works now)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Collected current operational status from repo docs and command checks.
+  - Verified clean git state (`main` in sync with `origin/main`).
+- Why it changed:
+  - User requested a clear answer to "what is working now and what can be done next".
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `git status -sb` -> clean sync.
+  - README/API/routes/scripts inventory reviewed.
+- Next suggested step:
+  - Choose one immediate path: run demo package, run API+frontend smoke, or start ALL-2300 scenario iteration.
