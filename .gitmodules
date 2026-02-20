@@ -7,3 +7,12 @@
 [submodule "external/wrf"]
 	path = external/wrf
 	url = https://github.com/wrf-model/WRF.git
+[submodule "external/wps"]
+	path = external/wps
+	url = https://github.com/wrf-model/WPS.git
+[submodule "external/cesm"]
+	path = external/cesm
+	url = https://github.com/ESCOMP/CESM.git
+[submodule "external/madingley"]
+	path = external/madingley
+	url = https://github.com/Madingley/C-sharp-version-of-Madingley.git

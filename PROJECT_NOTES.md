@@ -1883,3 +1883,28 @@ Next suggested step:
   - Package includes manifest, run report (`json`+`md`), STAC catalog/items, COG rasters, and golden metrics.
 - Next suggested step:
   - Start API (`scripts/start_dev.ps1`) and re-run `scripts/demo_hybrid.ps1` to capture a successful `live_ingest_result.json` for final demo evidence.
+
+### 2026-02-20 (Expanded external open-source coverage: WPS + CESM + Madingley)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Added remaining optional external model repositories as git submodules:
+    - `external/wps`
+    - `external/cesm`
+    - `external/madingley`
+  - Updated `.gitmodules` entries for all external sources.
+  - Verified core runtime remains unaffected (submodules are optional integration assets).
+  - Cleaned CESM nested submodule working tree via deinit to avoid dirty superproject status while preserving top-level CESM pointer.
+- Why it changed:
+  - User requested continuing integration to include open-source model code sources in the main repository structure.
+- Which files were touched:
+  - `.gitmodules`
+  - `external/wps` (submodule pointer)
+  - `external/cesm` (submodule pointer)
+  - `external/madingley` (submodule pointer)
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `python -m pytest -q tests/test_adapters_stub.py tests/test_api.py` -> passed.
+  - `git submodule status --recursive` shows top-level pointers resolved.
+- Next suggested step:
+  - If full CESM recursive checkout is required later, set SSH access for `git@github.com:ESMCI/cprnc` or rewrite that submodule URL to HTTPS before running deep recursive update.
