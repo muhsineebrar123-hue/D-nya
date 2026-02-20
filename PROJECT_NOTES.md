@@ -1908,3 +1908,31 @@ Next suggested step:
   - `git submodule status --recursive` shows top-level pointers resolved.
 - Next suggested step:
   - If full CESM recursive checkout is required later, set SSH access for `git@github.com:ESMCI/cprnc` or rewrite that submodule URL to HTTPS before running deep recursive update.
+
+### 2026-02-20 (CESM 20-submodule manual initialization flow)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Added explicit 20-module CESM submodule list file:
+    - `docs/cesm_submodules_manual.txt`
+  - Added PowerShell helper to initialize listed CESM submodules one-by-one:
+    - `scripts/init_cesm_submodules.ps1`
+  - Added Bash helper with the same behavior:
+    - `scripts/init_cesm_submodules.sh`
+  - Updated docs to reference the manual per-module flow:
+    - `docs/SUBMODULES.md`
+    - `README.md`
+- Why it changed:
+  - User requested a repository file-driven approach to open CESM submodules individually when full recursive update is not reliable.
+- Which files were touched:
+  - `docs/cesm_submodules_manual.txt`
+  - `scripts/init_cesm_submodules.ps1`
+  - `scripts/init_cesm_submodules.sh`
+  - `docs/SUBMODULES.md`
+  - `README.md`
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `powershell -ExecutionPolicy Bypass -File scripts/init_cesm_submodules.ps1 -ListOnly` -> shows 20 modules.
+  - `bash scripts/init_cesm_submodules.sh --list-only` -> shows 20 modules.
+- Next suggested step:
+  - Run PowerShell helper with `-RewriteSshToHttps` before deep CESM pulls in environments without SSH key setup.

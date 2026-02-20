@@ -1,0 +1,23 @@
+# CESM manual submodule init list (20)
+# One path per line. Used by scripts/init_cesm_submodules.ps1 and .sh
+
+ccs_config
+cime
+libraries/FMS
+share
+components/cam
+components/clm
+components/cice
+components/mom
+components/cism
+components/cdeps
+components/cmeps
+components/rtm
+components/ww3
+components/mizuroute
+components/mosart
+libraries/parallelio
+libraries/mpi-serial
+tools/statistical_ensemble_test/pyCECT
+tools/CUPiD
+libraries/FTorch

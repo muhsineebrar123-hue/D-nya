@@ -182,6 +182,16 @@ powershell -ExecutionPolicy Bypass -File scripts/add_submodules.ps1 -Core
 git submodule update --init --recursive
 ```
 
+CESM alt modullerini tek tek acmak icin (20'li manuel liste):
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/init_cesm_submodules.ps1 -ListOnly
+powershell -ExecutionPolicy Bypass -File scripts/init_cesm_submodules.ps1 -RewriteSshToHttps
+```
+```bash
+bash scripts/init_cesm_submodules.sh --list-only
+bash scripts/init_cesm_submodules.sh --rewrite-ssh-to-https
+```
+
 Run manifest uretimi:
 ```bat
 set PYTHONPATH=src
