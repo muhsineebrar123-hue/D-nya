@@ -1,0 +1,9 @@
+{
+  "scenario_id": "golden-all2300-hotspot-zoom",
+  "mean_habitat": 0.0,
+  "mean_biodiversity": 0.0,
+  "mean_human_pressure": 0.602289,
+  "mean_uncertainty": 0.041427,
+  "total_intervention_cost": 86.052,
+  "applied_interventions": 80
+}

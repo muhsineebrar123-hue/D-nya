@@ -14,8 +14,15 @@
   - Bilesenlere ayrildi:
     - `components/initialization.py`
     - `components/timeline.py`
+    - `components/demography.py`
+    - `components/dispersal.py`
+    - `components/adaptation.py`
+    - `components/step.py`
     - `components/scoring.py`
-  - `engine.py` yalnizca orkestrasyon gorevi gorur.
+  - `engine.py` yalnizca orkestrasyon gorevi gorur:
+    - timeline derleme
+    - tick bazli `step(...)`
+    - tick bazli `score(...)`
 - `data_pipeline`:
   - Dis veri baglayicilari ve normalize akisi.
 - `models`:
@@ -80,6 +87,18 @@ Bu sinirlarin korunmasi otomatik testle saglanir:
 - Nedensel iz (hangi mudahale hangi degisimi tetikledi)
 - A/B senaryo karsilastirma skorlari
 - Veri acigi ve saha toplama onerileri
+
+## Simulasyon state semasi (array-native)
+- State cekirdegi:
+  - `N[cells, groups]`
+  - `Z[cells, groups, traits]`
+  - `V[cells, groups, traits]`
+- Grid komsuluk topolojisi bir kez precompute edilir:
+  - `neighbor_ptr`
+  - `neighbor_index`
+  - `neighbor_row_ids`
+- Tick sirasi sabittir:
+  - demography -> dispersal -> adaptation -> intervention effects -> scoring
 
 ## Golden regresyon kapisi
 - Deterministik senaryolar:

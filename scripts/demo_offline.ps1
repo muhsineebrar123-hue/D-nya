@@ -35,6 +35,17 @@ if (-not (Test-Path $goldenSource)) {
     throw "Golden output not found: $goldenSource"
 }
 
+$fixtureManifest = Join-Path $fixtureSource "manifest.json"
+if (-not (Test-Path $fixtureManifest)) {
+    throw "Fixture manifest not found: $fixtureManifest"
+}
+
+Write-Host "[demo-offline] generating fixture run report"
+& $PythonExe (Join-Path $ProjectRoot "scripts/generate_run_report.py") --manifest $fixtureManifest
+if ($LASTEXITCODE -ne 0) {
+    throw "generate_run_report failed for fixture manifest"
+}
+
 New-Item -ItemType Directory -Force -Path $OutputRoot | Out-Null
 Copy-Item -Recurse -Force $fixtureSource (Join-Path $OutputRoot "fixture_run")
 Copy-Item -Recurse -Force $goldenSource (Join-Path $OutputRoot "golden_runs")
@@ -45,6 +56,8 @@ $summary = @{
     fixture_run_id = "fixture-run-001"
     contents = @(
         "fixture_run/manifest.json",
+        "fixture_run/reports/run_report.json",
+        "fixture_run/reports/run_report.md",
         "fixture_run/stac",
         "fixture_run/rasters",
         "golden_runs/*/metrics.json"

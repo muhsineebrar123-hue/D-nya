@@ -1,0 +1,53 @@
+{
+  "scenario_id": "golden-all2300-global-low",
+  "region_id": "global-coarse",
+  "grid_resolution_deg": 2.5,
+  "timeline": {
+    "steps": 240,
+    "start_date": "2026-01-01",
+    "step_unit": "month"
+  },
+  "deterministic_init": {
+    "seed": 2301,
+    "mode": "random"
+  },
+  "all2300": {
+    "pack": "all2300",
+    "band": "low",
+    "grid_profile": "global_coarse",
+    "taxa_scope": "explicit_plus_archetype",
+    "archetype_mode": "enabled",
+    "outputs": [
+      "habitat_suitability",
+      "endemism_proxy",
+      "adaptation_risk"
+    ]
+  },
+  "interventions": [
+    {
+      "id": "restore-low",
+      "type": "restoration",
+      "intensity": 0.45,
+      "start_step": 12,
+      "duration_steps": 48,
+      "side_effect_factor": 0.2,
+      "cost_factor": 1.1
+    },
+    {
+      "id": "corridor-open-low",
+      "type": "corridor_open",
+      "intensity": 0.3,
+      "start_step": 36,
+      "duration_steps": 40,
+      "side_effect_factor": 0.25,
+      "cost_factor": 1.0
+    }
+  ],
+  "compare": {
+    "habitat_weight": 0.33,
+    "biodiversity_weight": 0.3,
+    "human_pressure_weight": 0.2,
+    "uncertainty_weight": 0.1,
+    "cost_weight": 0.07
+  }
+}

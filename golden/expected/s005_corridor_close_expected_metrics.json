@@ -1,9 +1,9 @@
 {
   "scenario_id": "golden-s005",
-  "mean_habitat": 0.624767,
-  "mean_biodiversity": 0.487524,
-  "mean_human_pressure": 0.453329,
-  "mean_uncertainty": 0.33967,
+  "mean_habitat": 0.443581,
+  "mean_biodiversity": 0.35339,
+  "mean_human_pressure": 0.402773,
+  "mean_uncertainty": 0.248419,
   "total_intervention_cost": 2.42,
   "applied_interventions": 4
 }

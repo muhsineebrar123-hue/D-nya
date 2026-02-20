@@ -22,6 +22,9 @@ def _as_scenario_request(payload: dict) -> ScenarioRequest:
         mode = deterministic_init.get("mode")
         feature_run_id = deterministic_init.get("feature_run_id") if mode == "processed_features" else None
         feature_file = deterministic_init.get("feature_file") if mode == "processed_features" else None
+        meta: dict[str, object] = {}
+        if isinstance(payload.get("all2300"), dict):
+            meta.update(payload["all2300"])
         mapped = {
             "scenario_id": payload["scenario_id"],
             "seed": int(deterministic_init.get("seed", 42)),
@@ -29,6 +32,7 @@ def _as_scenario_request(payload: dict) -> ScenarioRequest:
             "interventions": payload.get("interventions", []),
             "feature_run_id": feature_run_id,
             "feature_file": feature_file,
+            "meta": meta,
         }
         return ScenarioRequest(**mapped)
 

@@ -1,0 +1,9 @@
+{
+  "scenario_id": "golden-all2300-global-mid",
+  "mean_habitat": 0.0,
+  "mean_biodiversity": 0.0,
+  "mean_human_pressure": 0.612579,
+  "mean_uncertainty": 0.052508,
+  "total_intervention_cost": 134.712,
+  "applied_interventions": 132
+}

@@ -1,0 +1,65 @@
+{
+  "scenario_id": "golden-all2300-hotspot-zoom",
+  "region_id": "hotspot-zoom",
+  "grid_resolution_deg": 0.5,
+  "timeline": {
+    "steps": 180,
+    "start_date": "2026-01-01",
+    "step_unit": "month"
+  },
+  "deterministic_init": {
+    "seed": 2304,
+    "mode": "random"
+  },
+  "all2300": {
+    "pack": "all2300",
+    "band": "mid",
+    "grid_profile": "hotspot_zoom",
+    "taxa_scope": "hotspot_priority",
+    "archetype_mode": "enabled",
+    "outputs": [
+      "habitat_suitability",
+      "endemism_proxy",
+      "adaptation_risk",
+      "uncertainty"
+    ],
+    "adaptation_rate": 0.075,
+    "dispersal_rate": 0.09
+  },
+  "interventions": [
+    {
+      "id": "quarantine-hotspot",
+      "type": "quarantine",
+      "intensity": 0.45,
+      "start_step": 18,
+      "duration_steps": 24,
+      "side_effect_factor": 0.22,
+      "cost_factor": 1.1
+    },
+    {
+      "id": "bio-control-hotspot",
+      "type": "bio_control",
+      "intensity": 0.42,
+      "start_step": 44,
+      "duration_steps": 26,
+      "side_effect_factor": 0.24,
+      "cost_factor": 1.25
+    },
+    {
+      "id": "restoration-hotspot",
+      "type": "restoration",
+      "intensity": 0.5,
+      "start_step": 70,
+      "duration_steps": 30,
+      "side_effect_factor": 0.2,
+      "cost_factor": 1.3
+    }
+  ],
+  "compare": {
+    "habitat_weight": 0.35,
+    "biodiversity_weight": 0.32,
+    "human_pressure_weight": 0.18,
+    "uncertainty_weight": 0.1,
+    "cost_weight": 0.05
+  }
+}

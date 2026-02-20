@@ -1,0 +1,9 @@
+{
+  "scenario_id": "golden-all2300-sensitivity-mini",
+  "mean_habitat": 0.0,
+  "mean_biodiversity": 0.0,
+  "mean_human_pressure": 0.624262,
+  "mean_uncertainty": 0.04297,
+  "total_intervention_cost": 17.32,
+  "applied_interventions": 40
+}

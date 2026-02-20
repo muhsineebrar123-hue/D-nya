@@ -1,0 +1,50 @@
+{
+  "scenario_id": "golden-s009-all2300-mid",
+  "region_id": "global-coarse",
+  "grid_resolution_deg": 2.5,
+  "timeline": {
+    "steps": 240,
+    "start_date": "2026-01-01",
+    "step_unit": "month"
+  },
+  "deterministic_init": {
+    "seed": 2300,
+    "mode": "random"
+  },
+  "interventions": [
+    {
+      "id": "all2300-climate-mid",
+      "type": "climate_shock",
+      "intensity": 0.45,
+      "start_step": 36,
+      "duration_steps": 24,
+      "side_effect_factor": 0.3,
+      "cost_factor": 1.2
+    },
+    {
+      "id": "all2300-restoration-mid",
+      "type": "restoration",
+      "intensity": 0.35,
+      "start_step": 60,
+      "duration_steps": 48,
+      "side_effect_factor": 0.15,
+      "cost_factor": 1.4
+    },
+    {
+      "id": "all2300-migration-mid",
+      "type": "migration_push",
+      "intensity": 0.3,
+      "start_step": 84,
+      "duration_steps": 18,
+      "side_effect_factor": 0.25,
+      "cost_factor": 1.0
+    }
+  ],
+  "compare": {
+    "habitat_weight": 0.33,
+    "biodiversity_weight": 0.33,
+    "human_pressure_weight": 0.2,
+    "uncertainty_weight": 0.1,
+    "cost_weight": 0.04
+  }
+}

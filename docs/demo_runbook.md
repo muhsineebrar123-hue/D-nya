@@ -1,49 +1,48 @@
 # Demo Runbook (23 Mart 2026)
 
 ## Hedef
-Canli teslim gununde iki mod calissin:
-- Offline demo (garantili)
-- Hibrit demo (offline + opsiyonel canli ingest)
+Teslim gunu iki yol hazir olsun:
+- Offline demo (zorunlu, garantili)
+- Hibrit demo (offline + canli ingest denemesi)
 
-## Önkoşullar
-- Python ortamı hazır (`requirements-dev.txt` kurulmuş)
-- `scripts/test_fixture_pipeline.ps1` ve `scripts/test_golden.ps1` çalışabilir durumda
-- Hibrit mod için API çalışıyorsa:
-  - varsayılan `http://127.0.0.1:8000`
+## On kosullar
+- Repo kokunden calisiliyor.
+- Python ortaminda `requirements-dev.txt` yuklu.
+- `scripts/test_fixture_pipeline.ps1` ve `scripts/test_golden.ps1` calisiyor.
+- Hibrit mod icin API aciksa varsayilan adres: `http://127.0.0.1:8000`.
 
-## 1) Offline Demo (zorunlu güvenli yol)
+## 1) Offline demo (tek komut)
 ```powershell
 .\scripts\demo_offline.ps1
 ```
 
-Üretilen paket:
+Uretilen paket:
 - `artifacts/demo_package/<timestamp>/fixture_run/manifest.json`
+- `artifacts/demo_package/<timestamp>/fixture_run/reports/run_report.json`
+- `artifacts/demo_package/<timestamp>/fixture_run/reports/run_report.md`
 - `artifacts/demo_package/<timestamp>/fixture_run/stac/*`
 - `artifacts/demo_package/<timestamp>/fixture_run/rasters/*.tif`
 - `artifacts/demo_package/<timestamp>/golden_runs/*/metrics.json`
 - `artifacts/demo_package/<timestamp>/summary.json`
 
-## 2) Hibrit Demo (offline + canli ingest denemesi)
+## 2) Hibrit demo (offline + canli ingest)
 ```powershell
 .\scripts\demo_hybrid.ps1 -ApiRoot http://127.0.0.1:8000
 ```
 
-Canli ingest basariliysa:
-- `live_ingest_result.json` yazılır.
+- Canli ingest basariliysa `live_ingest_result.json` yazilir.
+- Canli ingest basarisizsa `live_ingest_status.json` yazilir ve offline paket gecerliligini korur.
 
-Canli ingest basarisizsa:
-- `live_ingest_status.json` icinde hata kaydı olur.
-- Offline paket yine geçerli kalır (fallback).
+## 3) Prova checklist
+1. `.\scripts\test_fixture_pipeline.ps1`
+2. `.\scripts\test_golden.ps1`
+3. `.\scripts\demo_offline.ps1`
+4. `.\scripts\demo_hybrid.ps1 -ApiRoot http://127.0.0.1:8000`
+5. `pytest -q tests/test_frontend_smoke.py` (opsiyonel ama onerilir)
 
-## 3) Prova Checklist
-1. `scripts/test_fixture_pipeline.ps1` yesil
-2. `scripts/test_golden.ps1` yesil
-3. `scripts/demo_offline.ps1` paket uretti
-4. `scripts/demo_hybrid.ps1` fallback davranisi dogru
-5. Browser smoke son calismada yesil (opsiyonel ama onerilir)
-
-## 4) Teslim Gunu Hızlı Akış (10-15 dk)
-1. Offline package olustur ve `summary.json` goster.
-2. STAC item + raster asset baglantisini goster.
-3. Golden 8 senaryo metrik klasorunu goster.
-4. Kisa hibrit ingest denemesi yap (hata olursa fallback anlat).
+## 4) Teslim gunu 10-15 dk akis
+1. Offline paketi uret ve `summary.json` ac.
+2. `manifest.json` ve `run_report.md` ile run zincirini goster.
+3. STAC item ve raster asset baglantilarini goster.
+4. Golden metrik klasorunu goster (`golden_runs`).
+5. Kisa hibrit ingest denemesi yap; hata olursa fallback dosyasini (`live_ingest_status.json`) goster.

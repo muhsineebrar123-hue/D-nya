@@ -162,6 +162,51 @@
           "minimum": 0
         }
       }
+    },
+    "all2300": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pack", "band", "grid_profile"],
+      "properties": {
+        "pack": {
+          "type": "string",
+          "enum": ["all2300"]
+        },
+        "band": {
+          "type": "string",
+          "enum": ["low", "mid", "high"]
+        },
+        "grid_profile": {
+          "type": "string",
+          "enum": ["global_coarse", "hotspot_zoom"]
+        },
+        "taxa_scope": {
+          "type": "string",
+          "enum": ["explicit_plus_archetype", "hotspot_priority"]
+        },
+        "archetype_mode": {
+          "type": "string",
+          "enum": ["enabled", "disabled"]
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "adaptation_rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dispersal_rate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "adaptation_noise": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
     }
   }
 }
