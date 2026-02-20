@@ -1297,3 +1297,19 @@ Next suggested step:
   - `PROJECT_NOTES.md`
 - Next suggested step:
   - Copy the repo URL from GitHub and run `git remote add origin <URL>` followed by first push.
+
+### 2026-02-20 (Remote connection + first commit)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Added GitHub remote:
+    - `origin -> https://github.com/Adynatos15/D-nya.git`
+  - Created first repository commit on `main` with staged project files:
+    - commit: `b9d98ad`
+    - message: `chore: initialize world twin repo and CI hardening`
+- Why it changed:
+  - To finalize git setup and prepare the repository for first push and GitHub Actions visibility.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - Push `main` to `origin` (`git push -u origin main`) and verify workflows on GitHub Actions tab.
