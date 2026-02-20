@@ -1822,3 +1822,27 @@ Next suggested step:
   - Commit split verified with thematic staging boundaries.
 - Next suggested step:
   - Push `main`, then watch GitHub Actions for the new `determinism` and `perf-smoke` jobs and fix only failing gates.
+
+### 2026-02-20 (CI gate verification after 3-commit push)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Verified all critical CI-equivalent gates locally after pushing the 3 commits.
+  - Checked repository state remained clean after verification.
+  - Attempted to read GitHub Actions runs via CLI/API; repository requires authenticated access for run metadata.
+- Why it changed:
+  - User requested immediate confirmation of new `determinism` and `perf-smoke` paths and overall pipeline health.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `python -m ruff check src tests scripts tools` -> passed.
+  - `python scripts/lint_architecture.py` -> passed.
+  - `python scripts/validate_contracts.py` -> passed.
+  - `bash scripts/validate_contracts.sh` -> passed (STAC/COG validations successful).
+  - `python -m pytest -q` -> `32 passed, 1 skipped`.
+  - `powershell -ExecutionPolicy Bypass -File scripts/test_golden.ps1` -> passed.
+  - `pytest -q tests/test_determinism.py tests/test_determinism_sim.py tests/test_performance_budget.py` -> passed.
+  - `powershell -ExecutionPolicy Bypass -File scripts/test_fixture_pipeline.ps1` -> passed.
+  - `pytest -q tests/test_frontend_browser_smoke.py` -> passed.
+- Next suggested step:
+  - Run `gh auth login` (or set `GH_TOKEN`) to inspect live GitHub Actions job logs directly from terminal when needed.
