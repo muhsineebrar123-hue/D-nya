@@ -1483,3 +1483,42 @@ Next suggested step:
   - `PROJECT_NOTES.md`
 - Next suggested step:
   - Run commands from repo root and verify `git status -sb` and Python from `.venv` before retrying VS Code sync.
+
+### 2026-02-20 (VS Code refresh location guidance)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Provided plain UI guidance for where to find Refresh in VS Code Source Control and alternative command palette action.
+- Why it changed:
+  - User asked where the Refresh action is located.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - Use Source Control refresh or `Git: Fetch`, then retry Sync Changes.
+
+### 2026-02-20 (Turkish UI wording clarification)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Clarified VS Code action names in Turkish UI for refresh/fetch/reload flow.
+- Why it changed:
+  - User stated they use Turkish interface and needed localized command names.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - In Turkish UI: `Kaynak Denetimi > ... > Yenile`, then `Git: Getir`, and if needed `GeliÅŸtirici: Pencereyi Yeniden YÃ¼kle`.
+
+### 2026-02-20 (Screenshot-based Source Control guidance)
+- Date:
+  - 2026-02-20
+- What changed:
+  - Interpreted the shared VS Code Source Control screenshot and mapped visible actions to exact next steps.
+  - Clarified that the refresh action is the circular arrow icon next to the checkmark in the Source Control header.
+  - Clarified command order: use `Getir` first, then `Çek`/`Gönder` if needed.
+  - Noted that local unstaged changes (currently `PROJECT_NOTES.md`) can block smooth sync behavior until commit/stash/discard.
+- Why it changed:
+  - User shared the UI screenshot and needed concrete click-level guidance.
+- Which files were touched:
+  - `PROJECT_NOTES.md`
+- Next suggested step:
+  - Click the header refresh icon, run `Getir`, then commit or stash local change before using `Çek, Gönder`.
