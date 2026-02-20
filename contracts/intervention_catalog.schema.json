@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://world-twin.local/contracts/intervention_catalog.schema.json",
+  "title": "InterventionCatalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["catalog_version", "interventions"],
+  "properties": {
+    "catalog_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "interventions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "description",
+          "params",
+          "cost_model",
+          "side_effects"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "introduce_species",
+              "climate_shock",
+              "coastal_salinity",
+              "migration_push",
+              "quarantine",
+              "restoration",
+              "corridor_open",
+              "corridor_close",
+              "bio_control"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["intensity", "start_step", "duration_steps"],
+            "properties": {
+              "intensity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "start_step": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "duration_steps": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "side_effect_factor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "cost_factor": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              }
+            }
+          },
+          "cost_model": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mode", "currency", "unit"],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": ["step_cost", "capex_opex"]
+              },
+              "currency": {
+                "type": "string",
+                "minLength": 3
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "side_effects": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ecological", "social"],
+            "properties": {
+              "ecological": {
+                "type": "string",
+                "minLength": 1
+              },
+              "social": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "constraints": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "max_area_km2": {
+                "type": "number",
+                "minimum": 0
+              },
+              "cooldown_steps": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

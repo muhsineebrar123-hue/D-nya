@@ -1,0 +1,32 @@
+{
+  "scenario_id": "golden-s005",
+  "region_id": "global-mini",
+  "grid_resolution_deg": 1.0,
+  "timeline": {
+    "steps": 12,
+    "start_date": "2026-01-01",
+    "step_unit": "month"
+  },
+  "deterministic_init": {
+    "seed": 45,
+    "mode": "random"
+  },
+  "interventions": [
+    {
+      "id": "corridor-close-1",
+      "type": "corridor_close",
+      "intensity": 0.5,
+      "start_step": 3,
+      "duration_steps": 4,
+      "side_effect_factor": 0.18,
+      "cost_factor": 1.1
+    }
+  ],
+  "compare": {
+    "habitat_weight": 0.33,
+    "biodiversity_weight": 0.33,
+    "human_pressure_weight": 0.22,
+    "uncertainty_weight": 0.08,
+    "cost_weight": 0.04
+  }
+}

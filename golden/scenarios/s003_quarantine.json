@@ -1,0 +1,32 @@
+{
+  "scenario_id": "golden-s003",
+  "region_id": "global-mini",
+  "grid_resolution_deg": 1.0,
+  "timeline": {
+    "steps": 14,
+    "start_date": "2026-01-01",
+    "step_unit": "month"
+  },
+  "deterministic_init": {
+    "seed": 43,
+    "mode": "random"
+  },
+  "interventions": [
+    {
+      "id": "quarantine-1",
+      "type": "quarantine",
+      "intensity": 0.6,
+      "start_step": 2,
+      "duration_steps": 5,
+      "side_effect_factor": 0.1,
+      "cost_factor": 1.4
+    }
+  ],
+  "compare": {
+    "habitat_weight": 0.35,
+    "biodiversity_weight": 0.35,
+    "human_pressure_weight": 0.2,
+    "uncertainty_weight": 0.08,
+    "cost_weight": 0.02
+  }
+}

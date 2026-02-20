@@ -1,0 +1,51 @@
+{
+  "catalog_version": "1.0.0",
+  "interventions": [
+    {
+      "id": "restoration-core",
+      "type": "restoration",
+      "description": "Habitat restoration in high-priority cells.",
+      "params": {
+        "intensity": 0.7,
+        "start_step": 0,
+        "duration_steps": 6,
+        "side_effect_factor": 0.2,
+        "cost_factor": 1.5
+      },
+      "cost_model": {
+        "mode": "step_cost",
+        "currency": "USD",
+        "unit": "per_step"
+      },
+      "side_effects": {
+        "ecological": "Short-term disturbance during restoration works.",
+        "social": "Temporary access restrictions for local communities."
+      },
+      "constraints": {
+        "max_area_km2": 1200,
+        "cooldown_steps": 2
+      }
+    },
+    {
+      "id": "quarantine-buffer",
+      "type": "quarantine",
+      "description": "Containment perimeter around high-risk spread zones.",
+      "params": {
+        "intensity": 0.45,
+        "start_step": 3,
+        "duration_steps": 4,
+        "side_effect_factor": 0.3,
+        "cost_factor": 1.2
+      },
+      "cost_model": {
+        "mode": "step_cost",
+        "currency": "USD",
+        "unit": "per_step"
+      },
+      "side_effects": {
+        "ecological": "Reduced dispersal of non-target species.",
+        "social": "Mobility constraints around containment corridor."
+      }
+    }
+  ]
+}

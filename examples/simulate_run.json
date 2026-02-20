@@ -1,0 +1,13 @@
+{
+  "scenario_id": "mvp-a",
+  "seed": 42,
+  "steps": 12,
+  "interventions": [
+    {
+      "type": "climate_shock",
+      "intensity": 0.6,
+      "duration_steps": 1
+    }
+  ]
+}
+

@@ -1,0 +1,13 @@
+{
+  "scenario_id": "gap-check",
+  "seed": 77,
+  "steps": 18,
+  "interventions": [
+    {
+      "type": "migration_push",
+      "intensity": 0.6,
+      "duration_steps": 5
+    }
+  ]
+}
+

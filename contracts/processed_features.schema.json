@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://world-twin.local/contracts/processed_features.schema.json",
+  "title": "ProcessedFeatures",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "generated_at",
+    "source_dir",
+    "contract_version",
+    "cells",
+    "summary"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_dir": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contract_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "cells": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cell_id",
+          "gbif_observations",
+          "worldcover_tiles",
+          "temperature_c",
+          "precipitation_mm",
+          "habitat_suitability",
+          "biodiversity_index",
+          "human_pressure",
+          "uncertainty"
+        ],
+        "properties": {
+          "cell_id": {
+            "type": "string",
+            "minLength": 3
+          },
+          "gbif_observations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "worldcover_tiles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "temperature_c": {
+            "type": "number"
+          },
+          "precipitation_mm": {
+            "type": "number",
+            "minimum": 0
+          },
+          "habitat_suitability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "biodiversity_index": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "human_pressure": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "uncertainty": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cell_count",
+        "gbif_records",
+        "worldcover_features",
+        "era5_available"
+      ],
+      "properties": {
+        "cell_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gbif_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "worldcover_features": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "era5_available": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

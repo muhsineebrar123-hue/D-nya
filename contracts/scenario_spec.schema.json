@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://world-twin.local/contracts/scenario_spec.schema.json",
+  "title": "ScenarioSpec",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenario_id",
+    "region_id",
+    "grid_resolution_deg",
+    "timeline",
+    "deterministic_init",
+    "interventions",
+    "compare"
+  ],
+  "properties": {
+    "scenario_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "region_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "grid_resolution_deg": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "timeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps"],
+      "properties": {
+        "steps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        },
+        "start_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "step_unit": {
+          "type": "string",
+          "enum": ["day", "week", "month"]
+        }
+      }
+    },
+    "deterministic_init": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seed", "mode"],
+      "properties": {
+        "seed": {
+          "type": "integer"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["random", "processed_features"]
+        },
+        "feature_run_id": {
+          "type": "string"
+        },
+        "feature_file": {
+          "type": "string"
+        }
+      }
+    },
+    "interventions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "intensity", "start_step", "duration_steps"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "introduce_species",
+              "climate_shock",
+              "coastal_salinity",
+              "migration_push",
+              "quarantine",
+              "restoration",
+              "corridor_open",
+              "corridor_close",
+              "bio_control"
+            ]
+          },
+          "intensity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "start_step": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duration_steps": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "side_effect_factor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "cost_factor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      }
+    },
+    "compare": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "habitat_weight",
+        "biodiversity_weight",
+        "human_pressure_weight",
+        "uncertainty_weight",
+        "cost_weight"
+      ],
+      "properties": {
+        "habitat_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "biodiversity_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "human_pressure_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "uncertainty_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cost_weight": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "data_gap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "target_metric": {
+          "type": "string"
+        },
+        "budget": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

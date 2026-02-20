@@ -1,0 +1,22 @@
+{
+  "scenario_id": "golden-s001",
+  "region_id": "global-mini",
+  "grid_resolution_deg": 1.0,
+  "timeline": {
+    "steps": 12,
+    "start_date": "2026-01-01",
+    "step_unit": "month"
+  },
+  "deterministic_init": {
+    "seed": 42,
+    "mode": "random"
+  },
+  "interventions": [],
+  "compare": {
+    "habitat_weight": 0.35,
+    "biodiversity_weight": 0.35,
+    "human_pressure_weight": 0.2,
+    "uncertainty_weight": 0.1,
+    "cost_weight": 0.0
+  }
+}

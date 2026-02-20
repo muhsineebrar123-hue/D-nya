@@ -1,0 +1,79 @@
+dataContractSpecification: "1.2.0"
+id: "urn:world-twin:processed-features:1.0.0"
+info:
+  title: "World Twin Processed Features Contract"
+  version: "1.0.0"
+  description: "Contract for data/processed/<run_id>/features.json payload"
+  owner: "world_twin.data_pipeline"
+  contact:
+    name: "World Twin Team"
+servers:
+  local:
+    type: local
+    environment: development
+models:
+  processed_features:
+    description: "Cell-level normalized ecological features"
+    spatial_resolution: "1 deg grid"
+    temporal_resolution: "run-level snapshot"
+    nodata_semantics: "numeric fields use explicit values; unknown values are not allowed"
+    fields:
+      cell_id:
+        type: string
+        unit: "grid cell id"
+        range: "N/A"
+        source_layers: ["gbif", "worldcover"]
+        transform: "cell bucketing by center coordinate"
+      gbif_observations:
+        type: integer
+        unit: "count"
+        range: "[0, +inf)"
+        source_layers: ["gbif"]
+        transform: "per-cell record count"
+      worldcover_tiles:
+        type: integer
+        unit: "count"
+        range: "[0, +inf)"
+        source_layers: ["worldcover"]
+        transform: "per-cell tile count"
+      temperature_c:
+        type: number
+        unit: "degC"
+        range: "[-90, 60]"
+        source_layers: ["era5"]
+        transform: "summary temperature"
+      precipitation_mm:
+        type: number
+        unit: "mm"
+        range: "[0, +inf)"
+        source_layers: ["era5"]
+        transform: "summary precipitation"
+      habitat_suitability:
+        type: number
+        unit: "ratio"
+        range: "[0, 1]"
+        source_layers: ["gbif", "worldcover", "era5"]
+        transform: "normalized suitability heuristic"
+      biodiversity_index:
+        type: number
+        unit: "ratio"
+        range: "[0, 1]"
+        source_layers: ["gbif"]
+        transform: "log-scaled observation density"
+      human_pressure:
+        type: number
+        unit: "ratio"
+        range: "[0, 1]"
+        source_layers: ["gbif", "worldcover"]
+        transform: "inverse biodiversity proxy + land pressure adjustment"
+      uncertainty:
+        type: number
+        unit: "ratio"
+        range: "[0, 1]"
+        source_layers: ["gbif", "era5"]
+        transform: "observation scarcity + climate availability proxy"
+quality:
+  assertions:
+    - "cell_id must be unique in each features payload"
+    - "all ratio fields must stay in [0,1]"
+    - "summary.cell_count must match len(cells)"

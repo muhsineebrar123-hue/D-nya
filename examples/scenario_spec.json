@@ -1,0 +1,46 @@
+{
+  "scenario_id": "mediterranean-restore-001",
+  "region_id": "mediterranean-basin",
+  "grid_resolution_deg": 1.0,
+  "timeline": {
+    "steps": 24,
+    "start_date": "2026-01-01",
+    "step_unit": "month"
+  },
+  "deterministic_init": {
+    "seed": 42,
+    "mode": "processed_features",
+    "feature_run_id": "20260216T024905Z-44214b65"
+  },
+  "interventions": [
+    {
+      "id": "restore-wetland",
+      "type": "restoration",
+      "intensity": 0.7,
+      "start_step": 2,
+      "duration_steps": 5,
+      "side_effect_factor": 0.2,
+      "cost_factor": 1.6
+    },
+    {
+      "id": "corridor-open-a1",
+      "type": "corridor_open",
+      "intensity": 0.5,
+      "start_step": 6,
+      "duration_steps": 3,
+      "side_effect_factor": 0.25,
+      "cost_factor": 1.1
+    }
+  ],
+  "compare": {
+    "habitat_weight": 0.35,
+    "biodiversity_weight": 0.35,
+    "human_pressure_weight": 0.15,
+    "uncertainty_weight": 0.1,
+    "cost_weight": 0.05
+  },
+  "data_gap": {
+    "target_metric": "mean_uncertainty",
+    "budget": 50000
+  }
+}

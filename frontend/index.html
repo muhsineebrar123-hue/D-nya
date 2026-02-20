@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3B Dunya Ikizi</title>
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.118/Build/Cesium/Cesium.js"></script>
+    <link
+      href="https://cesium.com/downloads/cesiumjs/releases/1.118/Build/Cesium/Widgets/widgets.css"
+      rel="stylesheet"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-0: #0a1418;
+        --bg-1: #112934;
+        --bg-2: #1a404f;
+        --panel: rgba(12, 23, 31, 0.86);
+        --line: rgba(103, 173, 176, 0.3);
+        --text: #f5fbfc;
+        --muted: #9eb7bb;
+        --accent: #ffb703;
+        --ok: #2ec4b6;
+      }
+      html,
+      body,
+      #cesiumContainer {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 16% 20%, var(--bg-2), transparent 45%),
+          radial-gradient(circle at 88% 14%, #375d3e, transparent 28%),
+          linear-gradient(150deg, var(--bg-0), var(--bg-1) 46%, #0f2027);
+      }
+      .hud {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        z-index: 10;
+        display: grid;
+        grid-template-columns: minmax(300px, 400px) minmax(300px, 430px);
+        gap: 12px;
+        pointer-events: none;
+      }
+      .panel {
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px;
+        backdrop-filter: blur(8px);
+        pointer-events: auto;
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.34);
+      }
+      .title {
+        margin: 0 0 10px 0;
+        letter-spacing: 0.02em;
+        font: 700 17px/1.2 "Space Grotesk", sans-serif;
+      }
+      .sub {
+        margin: 0 0 10px 0;
+        color: var(--muted);
+        font: 500 12px/1.35 "Space Grotesk", sans-serif;
+      }
+      .row {
+        margin-bottom: 8px;
+        font: 500 12px/1.35 "Space Grotesk", sans-serif;
+      }
+      .row label {
+        display: block;
+        margin-bottom: 3px;
+      }
+      .row input[type="range"],
+      .row select {
+        width: 100%;
+      }
+      .layers {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .layer-box {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: 500 11px/1.2 "Space Grotesk", sans-serif;
+      }
+      .btn-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      button {
+        border: 1px solid transparent;
+        background: linear-gradient(135deg, var(--accent), #f77f00);
+        color: #1f1000;
+        padding: 8px 10px;
+        border-radius: 9px;
+        cursor: pointer;
+        font: 700 12px/1.2 "Space Grotesk", sans-serif;
+      }
+      button.secondary {
+        background: linear-gradient(135deg, #2ec4b6, #1f9fa5);
+        color: #041f21;
+      }
+      button.ghost {
+        background: transparent;
+        border-color: rgba(255, 183, 3, 0.5);
+        color: #ffd078;
+      }
+      .timeline {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+        align-items: center;
+      }
+      .meta {
+        margin-top: 8px;
+        color: var(--muted);
+        font: 600 11px/1.2 "IBM Plex Mono", monospace;
+      }
+      pre {
+        white-space: pre-wrap;
+        margin: 0;
+        max-height: 185px;
+        overflow: auto;
+        background: rgba(1, 5, 8, 0.45);
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(99, 141, 145, 0.3);
+        font: 400 11px/1.35 "IBM Plex Mono", monospace;
+      }
+      .cards {
+        margin-top: 10px;
+        display: grid;
+        gap: 8px;
+        max-height: 220px;
+        overflow: auto;
+      }
+      .card {
+        border: 1px solid rgba(46, 196, 182, 0.45);
+        border-radius: 9px;
+        background: rgba(11, 29, 33, 0.8);
+        padding: 8px;
+      }
+      .card p {
+        margin: 0 0 4px 0;
+        font: 500 11px/1.35 "Space Grotesk", sans-serif;
+      }
+      .card p:last-child {
+        margin-bottom: 0;
+      }
+      .badge {
+        display: inline-block;
+        font: 700 10px/1 "IBM Plex Mono", monospace;
+        color: #0b2225;
+        background: var(--ok);
+        border-radius: 999px;
+        padding: 4px 6px;
+        margin-left: 6px;
+      }
+      @media (max-width: 980px) {
+        .hud {
+          grid-template-columns: 1fr;
+          right: auto;
+          width: min(420px, calc(100vw - 24px));
+          max-height: calc(100vh - 24px);
+          overflow: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="cesiumContainer"></div>
+    <div class="hud">
+      <section class="panel">
+        <p class="title">3B Dunya Ikizi - Durum Katmanlari</p>
+        <p class="sub">Timeline ve A/B fark modu: katmanlari ac/kapat, opaklik degistir, adim adim izle.</p>
+        <div class="row">
+          <label>Zaman adimi sayisi: <span id="stepsLabel">12</span></label>
+          <input id="stepsInput" type="range" min="3" max="60" value="12" />
+        </div>
+        <div class="row">
+          <label>Baslangic mudahalesi</label>
+          <select id="baselineIntervention">
+            <option value="climate_shock">Iklim Soku</option>
+            <option value="introduce_species">Tur Getir</option>
+            <option value="coastal_salinity">Kiyi Tuzlanma</option>
+            <option value="migration_push">Toplu Goc</option>
+            <option value="restoration">Restorasyon</option>
+            <option value="quarantine">Karantina</option>
+            <option value="corridor_open">Koridor Ac</option>
+            <option value="corridor_close">Koridor Kapat</option>
+            <option value="bio_control">Biyolojik Kontrol</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>Aday mudahalesi</label>
+          <select id="candidateIntervention">
+            <option value="introduce_species">Tur Getir</option>
+            <option value="climate_shock">Iklim Soku</option>
+            <option value="coastal_salinity">Kiyi Tuzlanma</option>
+            <option value="migration_push">Toplu Goc</option>
+            <option value="restoration">Restorasyon</option>
+            <option value="quarantine">Karantina</option>
+            <option value="corridor_open">Koridor Ac</option>
+            <option value="corridor_close">Koridor Kapat</option>
+            <option value="bio_control">Biyolojik Kontrol</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>Mudahale siddeti: <span id="intensityLabel">0.60</span></label>
+          <input id="intensityInput" type="range" min="0.1" max="1.0" step="0.05" value="0.60" />
+        </div>
+        <div class="row">
+          <label>Katman gorunumu</label>
+          <div class="layers">
+            <label class="layer-box"><input id="layerHabitat" type="checkbox" checked /> Habitat</label>
+            <label class="layer-box"><input id="layerBiodiversity" type="checkbox" checked /> Biodiversity</label>
+            <label class="layer-box"><input id="layerPressure" type="checkbox" checked /> Human pressure</label>
+            <label class="layer-box"><input id="layerUncertainty" type="checkbox" checked /> Uncertainty</label>
+          </div>
+        </div>
+        <div class="row">
+          <label>Katman opakligi: <span id="opacityLabel">0.66</span></label>
+          <input id="opacityInput" type="range" min="0.2" max="1.0" step="0.02" value="0.66" />
+        </div>
+        <div class="row timeline">
+          <div>
+            <label>Timeline adimi: <span id="frameLabel">0</span></label>
+            <input id="frameInput" type="range" min="0" max="0" value="0" />
+          </div>
+          <button id="playBtn" class="ghost">Play</button>
+        </div>
+        <div class="btn-row">
+          <button id="runTimelineBtn">Timeline Calistir</button>
+          <button id="runCompareBtn" class="secondary">A/B Fark Haritasi</button>
+          <button id="runDataGapBtn" class="ghost">Data-gap Onerileri</button>
+        </div>
+        <p class="meta" id="modeLabel">Mode: idle</p>
+      </section>
+      <section class="panel">
+        <p class="title">Analiz Ciktisi <span id="stepBadge" class="badge">step=0</span></p>
+        <pre id="output">API ciktilari burada gosterilecek.</pre>
+        <div id="gapCards" class="cards"></div>
+      </section>
+    </div>
+
+    <script>
+      const queryParams = new URLSearchParams(window.location.search);
+      const API_ROOT = (queryParams.get("apiRoot") || window.WORLD_TWIN_API_ROOT || "http://localhost:8000").replace(
+        /\/+$/,
+        ""
+      );
+      let viewer = null;
+      try {
+        Cesium.Ion.defaultAccessToken = "";
+        viewer = new Cesium.Viewer("cesiumContainer", {
+          timeline: false,
+          animation: false,
+          infoBox: false,
+          selectionIndicator: false,
+          shouldAnimate: false,
+        });
+        viewer.scene.globe.enableLighting = true;
+        viewer.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(20, 25, 20_000_000),
+          duration: 0.1,
+        });
+      } catch (error) {
+        console.warn("Cesium initialization failed; running in API-only mode.", error);
+      }
+
+      const GRID_ROWS = 9;
+      const GRID_COLS = 18;
+      const LAT_MIN = -70;
+      const LAT_MAX = 70;
+      const LON_MIN = -180;
+      const LON_MAX = 180;
+
+      const stepsInput = document.getElementById("stepsInput");
+      const stepsLabel = document.getElementById("stepsLabel");
+      const intensityInput = document.getElementById("intensityInput");
+      const intensityLabel = document.getElementById("intensityLabel");
+      const opacityInput = document.getElementById("opacityInput");
+      const opacityLabel = document.getElementById("opacityLabel");
+      const frameInput = document.getElementById("frameInput");
+      const frameLabel = document.getElementById("frameLabel");
+      const modeLabel = document.getElementById("modeLabel");
+      const stepBadge = document.getElementById("stepBadge");
+      const output = document.getElementById("output");
+      const gapCards = document.getElementById("gapCards");
+
+      const layerChecks = {
+        habitat: document.getElementById("layerHabitat"),
+        biodiversity: document.getElementById("layerBiodiversity"),
+        human_pressure: document.getElementById("layerPressure"),
+        uncertainty: document.getElementById("layerUncertainty"),
+      };
+
+      const basePattern = [];
+      const cellEntities = [];
+      const appState = {
+        mode: "idle",
+        frames: [],
+        playing: false,
+        timer: null,
+      };
+
+      stepsInput.addEventListener("input", () => {
+        stepsLabel.textContent = stepsInput.value;
+      });
+      intensityInput.addEventListener("input", () => {
+        intensityLabel.textContent = Number(intensityInput.value).toFixed(2);
+      });
+      opacityInput.addEventListener("input", () => {
+        opacityLabel.textContent = Number(opacityInput.value).toFixed(2);
+        renderFrame(Number(frameInput.value));
+      });
+      frameInput.addEventListener("input", () => {
+        renderFrame(Number(frameInput.value));
+      });
+      Object.values(layerChecks).forEach((node) => {
+        node.addEventListener("change", () => renderFrame(Number(frameInput.value)));
+      });
+
+      function clamp(value, minValue = 0, maxValue = 1) {
+        return Math.max(minValue, Math.min(maxValue, value));
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function valueToColor(value, mode) {
+        if (mode === "diff") {
+          const v = clamp((value + 1) / 2);
+          const r = Math.round(lerp(42, 214, v));
+          const g = Math.round(lerp(76, 34, v));
+          const b = Math.round(lerp(128, 57, v));
+          return Cesium.Color.fromBytes(r, g, b);
+        }
+        const v = clamp(value);
+        const r = Math.round(lerp(23, 240, v));
+        const g = Math.round(lerp(138, 66, v));
+        const b = Math.round(lerp(64, 44, v));
+        return Cesium.Color.fromBytes(r, g, b);
+      }
+
+      function initializeGrid() {
+        if (!viewer) return;
+        const dLat = (LAT_MAX - LAT_MIN) / GRID_ROWS;
+        const dLon = (LON_MAX - LON_MIN) / GRID_COLS;
+        for (let row = 0; row < GRID_ROWS; row += 1) {
+          for (let col = 0; col < GRID_COLS; col += 1) {
+            const idx = row * GRID_COLS + col;
+            const phase = Math.sin((row + 1) * 0.8) * Math.cos((col + 1) * 0.65);
+            basePattern[idx] = phase;
+            const west = LON_MIN + col * dLon;
+            const south = LAT_MIN + row * dLat;
+            const east = west + dLon;
+            const north = south + dLat;
+            const entity = viewer.entities.add({
+              rectangle: {
+                coordinates: Cesium.Rectangle.fromDegrees(west, south, east, north),
+                material: Cesium.Color.fromBytes(40, 96, 84).withAlpha(0.55),
+                outline: false,
+              },
+            });
+            cellEntities[idx] = entity;
+          }
+        }
+      }
+
+      function getActiveLayers() {
+        const layers = [];
+        if (layerChecks.habitat.checked) layers.push("habitat");
+        if (layerChecks.biodiversity.checked) layers.push("biodiversity");
+        if (layerChecks.human_pressure.checked) layers.push("human_pressure");
+        if (layerChecks.uncertainty.checked) layers.push("uncertainty");
+        return layers;
+      }
+
+      function synthesizeLayersFromPoints(points, mode) {
+        return points.map((point, step) => {
+          const frame = {
+            habitat: [],
+            biodiversity: [],
+            human_pressure: [],
+            uncertainty: [],
+          };
+          for (let i = 0; i < basePattern.length; i += 1) {
+            const spatial = basePattern[i] * 0.15;
+            const temporal = Math.sin(step * 0.45 + (i % GRID_COLS) * 0.1) * 0.05;
+            frame.habitat[i] = clamp(point.mean_habitat + spatial + temporal);
+            frame.biodiversity[i] = clamp(point.mean_biodiversity + spatial * 0.9 - temporal * 0.6);
+            frame.human_pressure[i] = clamp(point.mean_human_pressure - spatial * 0.65 + temporal * 0.55);
+            frame.uncertainty[i] = clamp(point.mean_uncertainty + Math.abs(spatial) * 0.45 + Math.abs(temporal) * 0.3);
+          }
+          frame.mode = mode;
+          return frame;
+        });
+      }
+
+      function buildDiffFrames(basePoints, candidatePoints) {
+        const length = Math.min(basePoints.length, candidatePoints.length);
+        const synthetic = [];
+        for (let i = 0; i < length; i += 1) {
+          synthetic.push({
+            mean_habitat: clamp((candidatePoints[i].mean_habitat - basePoints[i].mean_habitat) * 2.2, -1, 1),
+            mean_biodiversity: clamp((candidatePoints[i].mean_biodiversity - basePoints[i].mean_biodiversity) * 2.2, -1, 1),
+            mean_human_pressure: clamp((candidatePoints[i].mean_human_pressure - basePoints[i].mean_human_pressure) * 2.2, -1, 1),
+            mean_uncertainty: clamp((candidatePoints[i].mean_uncertainty - basePoints[i].mean_uncertainty) * 2.2, -1, 1),
+          });
+        }
+        return synthesizeLayersFromPoints(synthetic, "diff");
+      }
+
+      function renderFrame(frameIndex) {
+        if (!appState.frames.length) return;
+        const idx = clamp(frameIndex, 0, appState.frames.length - 1);
+        const frame = appState.frames[idx];
+        const activeLayers = getActiveLayers();
+        const alpha = Number(opacityInput.value);
+        frameInput.value = String(idx);
+        frameLabel.textContent = String(idx);
+        stepBadge.textContent = `step=${idx}`;
+
+        for (let i = 0; i < cellEntities.length; i += 1) {
+          let blended = 0;
+          if (activeLayers.length === 0) {
+            blended = appState.mode === "diff" ? 0 : 0.5;
+          } else {
+            for (const layer of activeLayers) {
+              blended += frame[layer][i];
+            }
+            blended /= activeLayers.length;
+          }
+          const color = valueToColor(blended, frame.mode);
+          cellEntities[i].rectangle.material = color.withAlpha(alpha);
+        }
+      }
+
+      function setFrames(mode, frames) {
+        appState.mode = mode;
+        appState.frames = frames;
+        frameInput.min = "0";
+        frameInput.max = String(Math.max(0, frames.length - 1));
+        frameInput.value = "0";
+        modeLabel.textContent = `Mode: ${mode}`;
+        renderFrame(0);
+      }
+
+      function baseScenarioPayload(scenarioId, interventionType) {
+        return {
+          scenario_id: scenarioId,
+          seed: 42,
+          steps: Number(stepsInput.value),
+          interventions: [
+            {
+              type: interventionType,
+              intensity: Number(intensityInput.value),
+              duration_steps: 1,
+            },
+          ],
+        };
+      }
+
+      async function fetchJson(url, payload) {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} at ${url}`);
+        }
+        return response.json();
+      }
+
+      document.getElementById("runTimelineBtn").addEventListener("click", async () => {
+        gapCards.innerHTML = "";
+        const payload = baseScenarioPayload("ui-baseline", document.getElementById("baselineIntervention").value);
+        try {
+          const timeline = await fetchJson(`${API_ROOT}/simulate/timeline`, payload);
+          const frames = synthesizeLayersFromPoints(timeline.points || [], "timeline");
+          setFrames("timeline", frames);
+          output.textContent = JSON.stringify(
+            {
+              mode: "timeline",
+              scenario_id: timeline.scenario_id,
+              steps: timeline.points?.length ?? 0,
+              final: timeline.final,
+            },
+            null,
+            2
+          );
+        } catch (error) {
+          output.textContent = `Timeline call failed: ${error.message}`;
+        }
+      });
+
+      document.getElementById("runCompareBtn").addEventListener("click", async () => {
+        gapCards.innerHTML = "";
+        const baselineIntervention = document.getElementById("baselineIntervention").value;
+        const candidateIntervention = document.getElementById("candidateIntervention").value;
+        const baseline = baseScenarioPayload("ui-compare-baseline", baselineIntervention);
+        const candidate = baseScenarioPayload("ui-compare-candidate", candidateIntervention);
+        const comparePayload = { baseline, candidate, cost_weight: 0.2 };
+        try {
+          const [baseTimeline, candidateTimeline, compare] = await Promise.all([
+            fetchJson(`${API_ROOT}/simulate/timeline`, baseline),
+            fetchJson(`${API_ROOT}/simulate/timeline`, candidate),
+            fetchJson(`${API_ROOT}/simulate/compare`, comparePayload),
+          ]);
+          const diffFrames = buildDiffFrames(baseTimeline.points || [], candidateTimeline.points || []);
+          setFrames("diff", diffFrames);
+          output.textContent = JSON.stringify(
+            {
+              mode: "diff",
+              recommendation: compare.recommendation,
+              score_delta: compare.score_delta,
+              weights_used: compare.weights_used,
+              intervention_costs: {
+                baseline: compare.baseline_intervention_cost,
+                candidate: compare.candidate_intervention_cost,
+                delta: compare.delta_intervention_cost,
+              },
+              deltas: {
+                habitat: compare.delta_habitat,
+                biodiversity: compare.delta_biodiversity,
+                human_pressure: compare.delta_human_pressure,
+                uncertainty: compare.delta_uncertainty,
+              },
+            },
+            null,
+            2
+          );
+        } catch (error) {
+          output.textContent = `Compare call failed: ${error.message}`;
+        }
+      });
+
+      document.getElementById("runDataGapBtn").addEventListener("click", async () => {
+        const payload = baseScenarioPayload("ui-data-gap", document.getElementById("baselineIntervention").value);
+        try {
+          const result = await fetchJson(`${API_ROOT}/simulate/data-gaps`, payload);
+          output.textContent = JSON.stringify(
+            {
+              mode: "data-gaps",
+              scenario_id: result.scenario_id,
+              uncertainty_score: result.uncertainty_score,
+            },
+            null,
+            2
+          );
+          gapCards.innerHTML = "";
+          (result.recommendations || []).forEach((item) => {
+            const card = document.createElement("article");
+            card.className = "card";
+            card.innerHTML = `
+              <p><strong>${item.focus_layer}</strong></p>
+              <p>${item.rationale}</p>
+              <p><em>${item.suggested_action}</em></p>
+            `;
+            gapCards.appendChild(card);
+          });
+        } catch (error) {
+          output.textContent = `Data-gap call failed: ${error.message}`;
+        }
+      });
+
+      document.getElementById("playBtn").addEventListener("click", () => {
+        if (!appState.frames.length) return;
+        if (appState.playing) {
+          window.clearInterval(appState.timer);
+          appState.timer = null;
+          appState.playing = false;
+          document.getElementById("playBtn").textContent = "Play";
+          return;
+        }
+        appState.playing = true;
+        document.getElementById("playBtn").textContent = "Pause";
+        appState.timer = window.setInterval(() => {
+          const current = Number(frameInput.value);
+          const next = current + 1 > Number(frameInput.max) ? 0 : current + 1;
+          renderFrame(next);
+        }, 700);
+      });
+
+      initializeGrid();
+      const idleFrame = synthesizeLayersFromPoints(
+        [
+          {
+            mean_habitat: 0.56,
+            mean_biodiversity: 0.52,
+            mean_human_pressure: 0.42,
+            mean_uncertainty: 0.31,
+          },
+        ],
+        "timeline"
+      );
+      setFrames("idle", idleFrame);
+    </script>
+  </body>
+</html>

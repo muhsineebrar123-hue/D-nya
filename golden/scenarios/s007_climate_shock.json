@@ -1,0 +1,32 @@
+{
+  "scenario_id": "golden-s007",
+  "region_id": "global-mini",
+  "grid_resolution_deg": 1.0,
+  "timeline": {
+    "steps": 12,
+    "start_date": "2026-01-01",
+    "step_unit": "month"
+  },
+  "deterministic_init": {
+    "seed": 47,
+    "mode": "random"
+  },
+  "interventions": [
+    {
+      "id": "climate-shock-1",
+      "type": "climate_shock",
+      "intensity": 0.65,
+      "start_step": 1,
+      "duration_steps": 3,
+      "side_effect_factor": 0.35,
+      "cost_factor": 0.9
+    }
+  ],
+  "compare": {
+    "habitat_weight": 0.34,
+    "biodiversity_weight": 0.34,
+    "human_pressure_weight": 0.2,
+    "uncertainty_weight": 0.1,
+    "cost_weight": 0.02
+  }
+}

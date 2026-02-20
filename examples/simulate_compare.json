@@ -1,0 +1,36 @@
+{
+  "baseline": {
+    "scenario_id": "baseline",
+    "seed": 42,
+    "steps": 24,
+    "interventions": [
+      {
+        "type": "climate_shock",
+        "intensity": 0.7,
+        "duration_steps": 4
+      }
+    ]
+  },
+  "candidate": {
+    "scenario_id": "candidate",
+    "seed": 42,
+    "steps": 24,
+    "interventions": [
+      {
+        "type": "climate_shock",
+        "intensity": 0.4,
+        "duration_steps": 2
+      },
+      {
+        "type": "introduce_species",
+        "intensity": 0.3,
+        "duration_steps": 3
+      }
+    ]
+  },
+  "habitat_weight": 0.4,
+  "biodiversity_weight": 0.35,
+  "human_pressure_weight": 0.15,
+  "uncertainty_weight": 0.1,
+  "cost_weight": 0.25
+}

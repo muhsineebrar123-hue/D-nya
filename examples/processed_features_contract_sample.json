@@ -1,0 +1,25 @@
+{
+  "run_id": "sample-run-001",
+  "generated_at": "2026-02-16T12:00:00Z",
+  "source_dir": "data/raw/sample-run-001",
+  "contract_version": "1.0.0",
+  "cells": [
+    {
+      "cell_id": "N36_E030",
+      "gbif_observations": 12,
+      "worldcover_tiles": 4,
+      "temperature_c": 19.2,
+      "precipitation_mm": 488.5,
+      "habitat_suitability": 0.7321,
+      "biodiversity_index": 0.5133,
+      "human_pressure": 0.3721,
+      "uncertainty": 0.2412
+    }
+  ],
+  "summary": {
+    "cell_count": 1,
+    "gbif_records": 12,
+    "worldcover_features": 4,
+    "era5_available": true
+  }
+}

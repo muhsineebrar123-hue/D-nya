@@ -1,0 +1,25 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: world-twin-api
+    ports:
+      - "8000:8000"
+    environment:
+      - CDSAPI_URL=${CDSAPI_URL:-}
+      - CDSAPI_KEY=${CDSAPI_KEY:-}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    image: nginx:alpine
+    container_name: world-twin-frontend
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    restart: unless-stopped

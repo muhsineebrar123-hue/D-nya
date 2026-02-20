@@ -1,0 +1,31 @@
+{
+  "scenario_id": "policy-portfolio",
+  "seed": 42,
+  "steps": 12,
+  "interventions": [
+    {
+      "type": "restoration",
+      "intensity": 0.7,
+      "start_step": 0,
+      "duration_steps": 4,
+      "side_effect_factor": 0.2,
+      "cost_factor": 1.6
+    },
+    {
+      "type": "quarantine",
+      "intensity": 0.4,
+      "start_step": 3,
+      "duration_steps": 3,
+      "side_effect_factor": 0.3,
+      "cost_factor": 1.2
+    },
+    {
+      "type": "corridor_open",
+      "intensity": 0.5,
+      "start_step": 5,
+      "duration_steps": 2,
+      "side_effect_factor": 0.25,
+      "cost_factor": 1.1
+    }
+  ]
+}

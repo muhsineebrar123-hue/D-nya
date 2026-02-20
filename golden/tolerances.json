@@ -1,0 +1,8 @@
+{
+  "mean_habitat": 0.02,
+  "mean_biodiversity": 0.02,
+  "mean_human_pressure": 0.02,
+  "mean_uncertainty": 0.02,
+  "total_intervention_cost": 0.0001,
+  "applied_interventions": 0.0
+}

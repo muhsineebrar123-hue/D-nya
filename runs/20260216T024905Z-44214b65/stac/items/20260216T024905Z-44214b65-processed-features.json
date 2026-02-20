@@ -1,0 +1,77 @@
+{
+  "stac_version": "1.0.0",
+  "stac_extensions": [],
+  "type": "Feature",
+  "id": "20260216T024905Z-44214b65-processed-features",
+  "bbox": [
+    25.0,
+    34.0,
+    47.0,
+    44.0
+  ],
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          25.0,
+          34.0
+        ],
+        [
+          47.0,
+          34.0
+        ],
+        [
+          47.0,
+          44.0
+        ],
+        [
+          25.0,
+          44.0
+        ],
+        [
+          25.0,
+          34.0
+        ]
+      ]
+    ]
+  },
+  "properties": {
+    "datetime": "2026-02-16T11:40:31Z",
+    "world_twin:run_id": "20260216T024905Z-44214b65",
+    "world_twin:cell_count": 42
+  },
+  "links": [
+    {
+      "rel": "self",
+      "href": "./20260216T024905Z-44214b65-processed-features.json",
+      "type": "application/geo+json"
+    },
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "../collection.json",
+      "type": "application/json"
+    }
+  ],
+  "assets": {
+    "processed_features": {
+      "href": "data/processed/20260216T024905Z-44214b65/features.json",
+      "type": "application/json",
+      "title": "Processed features payload",
+      "roles": [
+        "data"
+      ]
+    }
+  },
+  "collection": "processed-features"
+}

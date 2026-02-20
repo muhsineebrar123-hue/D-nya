@@ -1,0 +1,13 @@
+{
+  "scenario_id": "anatolia-features-seeded",
+  "seed": 123,
+  "steps": 12,
+  "feature_run_id": "20260216T024905Z-44214b65",
+  "interventions": [
+    {
+      "type": "introduce_species",
+      "intensity": 0.4,
+      "duration_steps": 4
+    }
+  ]
+}

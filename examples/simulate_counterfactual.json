@@ -1,0 +1,16 @@
+{
+  "base": {
+    "scenario_id": "cf-a",
+    "seed": 100,
+    "steps": 18,
+    "interventions": [
+      {
+        "type": "migration_push",
+        "intensity": 0.4,
+        "duration_steps": 1
+      }
+    ]
+  },
+  "variants": 120
+}
+

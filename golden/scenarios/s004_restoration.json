@@ -1,0 +1,32 @@
+{
+  "scenario_id": "golden-s004",
+  "region_id": "global-mini",
+  "grid_resolution_deg": 1.0,
+  "timeline": {
+    "steps": 16,
+    "start_date": "2026-01-01",
+    "step_unit": "month"
+  },
+  "deterministic_init": {
+    "seed": 44,
+    "mode": "random"
+  },
+  "interventions": [
+    {
+      "id": "restoration-1",
+      "type": "restoration",
+      "intensity": 0.7,
+      "start_step": 1,
+      "duration_steps": 6,
+      "side_effect_factor": 0.25,
+      "cost_factor": 1.8
+    }
+  ],
+  "compare": {
+    "habitat_weight": 0.4,
+    "biodiversity_weight": 0.3,
+    "human_pressure_weight": 0.15,
+    "uncertainty_weight": 0.1,
+    "cost_weight": 0.05
+  }
+}

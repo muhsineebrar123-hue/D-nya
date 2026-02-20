@@ -1,0 +1,24 @@
+{
+  "run_id": "20260216T024905Z-44214b65",
+  "generated_at": "2026-02-17T00:08:33.830092+00:00",
+  "hashes": {
+    "raw_dataset_hash": "sha256:9e3ab7f7e2ff424d3d703d984b0c45d43cd3cfeae247d83499bc3c65f176f1b6",
+    "processed_features_hash": "sha256:9b78ca58ffc6d3961cb368a8d13167b20cbcc0e32617b49eec1446c5aa637766",
+    "config_hash": "sha256:3f60571ac48dfdcb47c60f78f135bcc37df2fa5cfc4d256b95d6c327e340a473",
+    "engine_version": "unknown"
+  },
+  "inputs": {
+    "raw_run_dir": "data/raw/20260216T024905Z-44214b65",
+    "scenario_spec": "examples/scenario_spec.json",
+    "intervention_catalog": "examples/intervention_catalog.json"
+  },
+  "outputs": {
+    "processed_features_file": "data/processed/20260216T024905Z-44214b65/features.json",
+    "stac_items": [
+      "runs/20260216T024905Z-44214b65/stac/items/20260216T024905Z-44214b65-processed-features.json"
+    ],
+    "rasters": [],
+    "reports": []
+  },
+  "metrics": {}
+}

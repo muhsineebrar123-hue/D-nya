@@ -1,0 +1,58 @@
+{
+  "run_id": "fixture-run-001",
+  "generated_at": "2026-02-20T00:00:00Z",
+  "source_dir": "tests/fixtures/raw/fixture-run-001",
+  "contract_version": "1.0.0",
+  "cells": [
+    {
+      "cell_id": "N10_E020",
+      "gbif_observations": 2,
+      "worldcover_tiles": 1,
+      "temperature_c": 21.0,
+      "precipitation_mm": 340.0,
+      "habitat_suitability": 0.62,
+      "biodiversity_index": 0.45,
+      "human_pressure": 0.31,
+      "uncertainty": 0.22
+    },
+    {
+      "cell_id": "N10_E021",
+      "gbif_observations": 1,
+      "worldcover_tiles": 1,
+      "temperature_c": 22.0,
+      "precipitation_mm": 320.0,
+      "habitat_suitability": 0.58,
+      "biodiversity_index": 0.39,
+      "human_pressure": 0.35,
+      "uncertainty": 0.24
+    },
+    {
+      "cell_id": "N11_E020",
+      "gbif_observations": 3,
+      "worldcover_tiles": 2,
+      "temperature_c": 20.0,
+      "precipitation_mm": 360.0,
+      "habitat_suitability": 0.66,
+      "biodiversity_index": 0.51,
+      "human_pressure": 0.28,
+      "uncertainty": 0.2
+    },
+    {
+      "cell_id": "N11_E021",
+      "gbif_observations": 4,
+      "worldcover_tiles": 2,
+      "temperature_c": 19.0,
+      "precipitation_mm": 380.0,
+      "habitat_suitability": 0.7,
+      "biodiversity_index": 0.57,
+      "human_pressure": 0.25,
+      "uncertainty": 0.18
+    }
+  ],
+  "summary": {
+    "cell_count": 4,
+    "gbif_records": 10,
+    "worldcover_features": 6,
+    "era5_available": true
+  }
+}

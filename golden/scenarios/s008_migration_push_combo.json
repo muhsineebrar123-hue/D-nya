@@ -1,0 +1,41 @@
+{
+  "scenario_id": "golden-s008",
+  "region_id": "global-mini",
+  "grid_resolution_deg": 1.0,
+  "timeline": {
+    "steps": 20,
+    "start_date": "2026-01-01",
+    "step_unit": "month"
+  },
+  "deterministic_init": {
+    "seed": 48,
+    "mode": "random"
+  },
+  "interventions": [
+    {
+      "id": "migration-push-1",
+      "type": "migration_push",
+      "intensity": 0.5,
+      "start_step": 1,
+      "duration_steps": 5,
+      "side_effect_factor": 0.2,
+      "cost_factor": 1.0
+    },
+    {
+      "id": "coastal-salinity-1",
+      "type": "coastal_salinity",
+      "intensity": 0.42,
+      "start_step": 4,
+      "duration_steps": 6,
+      "side_effect_factor": 0.28,
+      "cost_factor": 1.3
+    }
+  ],
+  "compare": {
+    "habitat_weight": 0.32,
+    "biodiversity_weight": 0.3,
+    "human_pressure_weight": 0.24,
+    "uncertainty_weight": 0.08,
+    "cost_weight": 0.06
+  }
+}
