@@ -1936,3 +1936,56 @@ Next suggested step:
   - `bash scripts/init_cesm_submodules.sh --list-only` -> shows 20 modules.
 - Next suggested step:
   - Run PowerShell helper with `-RewriteSshToHttps` before deep CESM pulls in environments without SSH key setup.
+
+### 2026-02-22 (Current-state inventory + local test revalidation)
+- Date:
+  - 2026-02-22
+- What changed:
+  - Collected an up-to-date repository snapshot on user request.
+  - Verified git state and detected one local unstaged change:
+    - .vscode/settings.json (source.fixAll and source.organizeImports set to "never").
+  - Confirmed active external submodule pointers:
+    - external/cesiumjs, external/cesm, external/madingley, external/mitgcm, external/wps, external/wrf.
+  - Re-ran local regression suite via project venv.
+- Why it changed:
+  - User asked for a clear "what we currently have" snapshot before continuing with the previously suggested next step.
+- Which files were touched:
+  - PROJECT_NOTES.md
+- Validation:
+  - git status -sb -> ## main...origin/main + modified .vscode/settings.json.
+  - git submodule status -> all six external pointers resolved.
+  - .venv/Scripts/python.exe -m pytest -q -> 32 passed, 1 skipped.
+- Next suggested step:
+  - Continue from the prior plan and run scripts/init_cesm_submodules.ps1 -RewriteSshToHttps if deep CESM submodule pulls are needed in this environment.
+### 2026-02-22 (CESM manual submodule initialization executed)
+- Date:
+  - 2026-02-22
+- What changed:
+  - Ran scripts/init_cesm_submodules.ps1 -RewriteSshToHttps from repo root.
+  - Initialized all 20 CESM modules listed in docs/cesm_submodules_manual.txt successfully.
+  - Script completed URL rewrite/sync flow for CESM submodule remotes before initialization.
+- Why it changed:
+  - To execute the previously agreed next step and make deep CESM module content available in this environment without SSH dependency.
+- Which files were touched:
+  - PROJECT_NOTES.md
+- Validation:
+  - Script output ended with [cesm-submodule] done after 20 init steps.
+  - git submodule status --recursive shows initialized entries under external/cesm/* at pinned commits.
+  - git -C external/cesm status -sb -> clean on cesm3.0-alphabranch.
+- Next suggested step:
+  - If needed, run scripts/init_cesm_submodules.ps1 -ListOnly before future updates and use -DepthOne on fresh environments to reduce clone size/time.
+### 2026-02-22 (Notes-only commit hygiene after CESM init)
+- Date:
+  - 2026-02-22
+- What changed:
+  - Prepared a notes-only commit for the latest CESM initialization session records.
+  - Kept .vscode/settings.json outside the commit to avoid mixing local editor preferences with project notes.
+- Why it changed:
+  - To keep commit history focused and make review/cherry-pick safer.
+- Which files were touched:
+  - PROJECT_NOTES.md
+- Validation:
+  - Commit includes PROJECT_NOTES.md only.
+  - Working tree retains .vscode/settings.json as local modification.
+- Next suggested step:
+  - Either commit .vscode/settings.json separately as environment preference, or restore it before pushing if it should stay local-only.
