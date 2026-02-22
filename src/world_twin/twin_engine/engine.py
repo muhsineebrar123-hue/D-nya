@@ -5,6 +5,7 @@ import platform
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 from world_twin.artifacts.checksums import sha256_file
@@ -12,6 +13,7 @@ from world_twin.artifacts.ids import make_run_ids
 from world_twin.artifacts.store import ArtifactStore
 from world_twin.io.json_canonical import canonical_dumps
 from world_twin.models.state import TwinRunRequest, TwinRunResponse
+from world_twin.qa.card import build_qa_card
 from world_twin.simulation.engine import SimulationEngine
 from world_twin.twin_engine.context import CycleContext
 from world_twin.twin_engine.tasks import build_features, load_scenario_request, simulate_forward
@@ -53,6 +55,7 @@ class TwinEngine:
 
         scenario_sha = sha256_file(scenario_path)
         era5_sha = sha256_file(era5_path)
+        code_sha = _git_sha()
         grid_signature = {
             "ny": self.simulation_engine.grid.lat_cells,
             "nx": self.simulation_engine.grid.lon_cells,
@@ -65,7 +68,7 @@ class TwinEngine:
             overrides_patch=request.overrides_patch,
             era5_sha=era5_sha,
             grid_signature=grid_signature,
-            code_sha=_git_sha(),
+            code_sha=code_sha,
         )
         store = ArtifactStore(outputs_root=request.outputs.outputs_root)
         paths = store.run_paths(ids.run_id)
@@ -80,6 +83,7 @@ class TwinEngine:
         )
 
         started_at = datetime.now(timezone.utc).isoformat()
+        start_perf = perf_counter()
         scenario_request = load_scenario_request(
             scenario_path=request.scenario_path,
             seed=request.seed,
@@ -99,13 +103,6 @@ class TwinEngine:
             f"feature_sha={feature_sha}",
         ]
         store.atomic_write_text(paths.run_log, "\n".join(run_log))
-
-        checksums = {
-            "scenario_sha256": scenario_sha,
-            "era5_sha256": era5_sha,
-            "features_sha256": feature_sha,
-        }
-        store.atomic_write_text(paths.checksums_json, canonical_dumps(checksums))
 
         finished_at = datetime.now(timezone.utc).isoformat()
         manifest: dict[str, Any] = {
@@ -158,11 +155,12 @@ class TwinEngine:
             },
             "artifacts": {
                 "features": {"path": paths.features_json.replace("\\", "/"), "sha256": feature_sha},
+                "qa": {"path": paths.qa_json.replace("\\", "/")},
                 "checksums": {"path": paths.checksums_json.replace("\\", "/")},
                 "logs": {"path": paths.run_log.replace("\\", "/")},
             },
             "code": {
-                "git_sha": _git_sha(),
+                "git_sha": code_sha,
                 "dirty": _is_dirty(),
                 "python": platform.python_version(),
             },
@@ -172,12 +170,35 @@ class TwinEngine:
             },
         }
         store.atomic_write_text(paths.manifest_json, canonical_dumps(manifest))
+        manifest_sha = sha256_file(paths.manifest_json)
+
+        runtime_seconds = perf_counter() - start_perf
+        qa_card = build_qa_card(
+            run_id=ids.run_id,
+            semantic_id=ids.semantic_id,
+            result=result,
+            runtime_seconds=runtime_seconds,
+            features_sha256=feature_sha,
+            manifest_sha256=manifest_sha,
+        )
+        store.atomic_write_text(paths.qa_json, canonical_dumps(qa_card))
+        qa_sha = sha256_file(paths.qa_json)
+
+        checksums = {
+            "scenario_sha256": scenario_sha,
+            "era5_sha256": era5_sha,
+            "features_sha256": feature_sha,
+            "manifest_sha256": manifest_sha,
+            "qa_sha256": qa_sha,
+        }
+        store.atomic_write_text(paths.checksums_json, canonical_dumps(checksums))
         return TwinRunResponse(
             run_id=ids.run_id,
             semantic_id=ids.semantic_id,
             artifact_root=paths.root.replace("\\", "/"),
             manifest_path=paths.manifest_json.replace("\\", "/"),
             features_path=paths.features_json.replace("\\", "/"),
+            qa_path=paths.qa_json.replace("\\", "/"),
             checksums_path=paths.checksums_json.replace("\\", "/"),
         )
 
@@ -190,4 +211,3 @@ class TwinEngine:
         if not isinstance(payload, dict):
             raise ValueError("Run manifest must be a JSON object.")
         return payload
-

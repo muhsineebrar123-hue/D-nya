@@ -203,4 +203,5 @@ class TwinRunResponse(BaseModel):
     artifact_root: str
     manifest_path: str
     features_path: str
+    qa_path: str
     checksums_path: str

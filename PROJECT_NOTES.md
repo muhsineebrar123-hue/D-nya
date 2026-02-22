@@ -2071,3 +2071,35 @@ Next suggested step:
   - `.venv/Scripts/python.exe -m pytest -q` -> `40 passed, 1 skipped`.
 - Next suggested step:
   - PR-2: generate `qa.json` on `/twin/run` and include gate summaries (`golden`, `determinism`, `perf`, `invariants`) in manifest artifacts.
+### 2026-02-22 (PR-2 twin QA card integration)
+- Date:
+  - 2026-02-22
+- What changed:
+  - Added QA module and `qa.json` generation for twin runs:
+    - `src/world_twin/qa/card.py`
+  - Extended artifact layout to include `qa.json` path in artifact store.
+  - Updated twin engine cycle flow:
+    - writes `manifest.json`
+    - computes manifest checksum
+    - writes `qa.json` with gate summaries
+    - writes `checksums.json` including `manifest_sha256` and `qa_sha256`
+  - Extended twin API response contract to expose `qa_path`.
+  - Updated tests and docs for QA artifact presence and gate payload checks.
+- Why it changed:
+  - To complete PR-2 baseline by attaching a machine-readable QA card to each twin run and linking it through the run artifacts contract.
+- Which files were touched:
+  - `src/world_twin/qa/__init__.py`
+  - `src/world_twin/qa/card.py`
+  - `src/world_twin/artifacts/store.py`
+  - `src/world_twin/twin_engine/engine.py`
+  - `src/world_twin/models/state.py`
+  - `tests/test_api.py`
+  - `tests/test_twin_run_artifacts.py`
+  - `tests/test_qa_card.py`
+  - `docs/TWIN_RUN.md`
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `.venv/Scripts/python.exe -m ruff check src/world_twin/qa src/world_twin/twin_engine src/world_twin/artifacts src/world_twin/models/state.py tests/test_api.py tests/test_twin_run_artifacts.py tests/test_qa_card.py` -> passed.
+  - `.venv/Scripts/python.exe -m pytest -q` -> `41 passed, 1 skipped`.
+- Next suggested step:
+  - PR-3: add raster/COG + STAC artifact linkage into twin cycle and reflect strict validation results in `qa.json`.

@@ -10,6 +10,7 @@ from pathlib import Path
 class ArtifactPaths:
     root: str
     features_json: str
+    qa_json: str
     manifest_json: str
     checksums_json: str
     run_log: str
@@ -24,6 +25,7 @@ class ArtifactStore:
         return ArtifactPaths(
             root=root,
             features_json=os.path.join(root, "features.json"),
+            qa_json=os.path.join(root, "qa.json"),
             manifest_json=os.path.join(root, "manifest.json"),
             checksums_json=os.path.join(root, "checksums.json"),
             run_log=os.path.join(root, "logs", "run.log"),
@@ -48,4 +50,3 @@ class ArtifactStore:
             tmp_file.write("\n")
             tmp_name = tmp_file.name
         Path(tmp_name).replace(target)
-

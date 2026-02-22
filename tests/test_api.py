@@ -95,9 +95,11 @@ def test_twin_run_creates_artifacts_and_is_queryable(tmp_path: Path) -> None:
     assert run_body["semantic_id"]
     assert Path(run_body["manifest_path"]).exists()
     assert Path(run_body["features_path"]).exists()
+    assert Path(run_body["qa_path"]).exists()
     assert Path(run_body["checksums_path"]).exists()
 
     fetch_response = client.get(f"/runs/{run_body['run_id']}", params={"outputs_root": str(outputs_root)})
     assert fetch_response.status_code == 200
     manifest = fetch_response.json()
     assert manifest["ids"]["run_id"] == run_body["run_id"]
+    assert manifest["artifacts"]["qa"]["path"].endswith("/qa.json")

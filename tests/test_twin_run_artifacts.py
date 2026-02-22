@@ -33,6 +33,7 @@ def test_twin_run_cycle_writes_expected_artifacts(tmp_path: Path) -> None:
     assert response.run_id
     assert response.semantic_id
     assert Path(response.features_path).exists()
+    assert Path(response.qa_path).exists()
     assert Path(response.manifest_path).exists()
     assert Path(response.checksums_path).exists()
 
@@ -58,4 +59,4 @@ def test_twin_run_cycle_is_checksum_deterministic_for_same_input(tmp_path: Path)
     assert first.semantic_id == second.semantic_id
     assert first.run_id == second.run_id
     assert sha256_file(first.features_path) == sha256_file(second.features_path)
-
+    assert sha256_file(first.qa_path) == sha256_file(second.qa_path)
