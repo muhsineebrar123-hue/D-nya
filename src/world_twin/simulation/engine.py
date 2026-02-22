@@ -18,14 +18,21 @@ from world_twin.models.state import (
 )
 from world_twin.simulation.components import CompareScorer, StateInitializer, compile_timeline, score, step
 from world_twin.simulation.grid import Grid
+from world_twin.simulation.run_artifacts import RunArtifactWriter
 
 
 class SimulationEngine:
-    def __init__(self, grid: Grid | None = None, processed_root: Path | None = None) -> None:
+    def __init__(
+        self,
+        grid: Grid | None = None,
+        processed_root: Path | None = None,
+        artifact_root: Path | None = None,
+    ) -> None:
         self.grid = grid or Grid()
         self.processed_root = processed_root or Path("data/processed")
         self.state_initializer = StateInitializer(grid=self.grid, processed_root=self.processed_root)
         self.compare_scorer = CompareScorer()
+        self.artifact_writer = RunArtifactWriter(output_root=artifact_root)
 
     def run_timeline(self, request: ScenarioRequest) -> ScenarioTimelineResult:
         rng = np.random.default_rng(request.seed)
@@ -88,6 +95,18 @@ class SimulationEngine:
 
     def run(self, request: ScenarioRequest) -> ScenarioResult:
         return self.run_timeline(request).final
+
+    def run_with_artifacts(self, request: ScenarioRequest) -> ScenarioResult:
+        result = self.run(request)
+        metadata = self.artifact_writer.write(request=request, result=result, grid=self.grid)
+        return result.model_copy(
+            update={
+                "semantic_id": metadata.semantic_id,
+                "run_id": metadata.run_id,
+                "manifest_file": metadata.manifest_file.as_posix(),
+                "artifact_root": metadata.artifact_root.as_posix(),
+            }
+        )
 
     def run_counterfactual(self, request: CounterfactualRequest) -> CounterfactualResult:
         habitats: list[float] = []

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from world_twin.api.main import app
@@ -61,3 +64,40 @@ def test_run_accepts_extended_intervention_schema() -> None:
     assert "total_intervention_cost" in body
     assert "applied_interventions" in body
     assert body["applied_interventions"] >= 1
+    assert isinstance(body.get("run_id"), str) and body["run_id"]
+    assert isinstance(body.get("semantic_id"), str) and body["semantic_id"]
+    assert isinstance(body.get("manifest_file"), str) and body["manifest_file"]
+    assert Path(body["manifest_file"]).exists()
+
+
+def test_twin_run_creates_artifacts_and_is_queryable(tmp_path: Path) -> None:
+    scenario_path = tmp_path / "scenario.json"
+    era5_path = tmp_path / "era5.nc"
+    outputs_root = tmp_path / "outputs"
+
+    scenario_path.write_text(
+        json.dumps({"scenario_id": "twin-api", "steps": 4, "interventions": []}),
+        encoding="utf-8",
+    )
+    era5_path.write_text("mock era5 content", encoding="utf-8")
+
+    payload = {
+        "scenario_path": str(scenario_path),
+        "seed": 101,
+        "overrides_patch": [{"op": "replace", "path": "/steps", "value": 3}],
+        "inputs": {"era5_path": str(era5_path)},
+        "outputs": {"outputs_root": str(outputs_root)},
+    }
+    run_response = client.post("/twin/run", json=payload)
+    assert run_response.status_code == 200
+    run_body = run_response.json()
+    assert run_body["run_id"]
+    assert run_body["semantic_id"]
+    assert Path(run_body["manifest_path"]).exists()
+    assert Path(run_body["features_path"]).exists()
+    assert Path(run_body["checksums_path"]).exists()
+
+    fetch_response = client.get(f"/runs/{run_body['run_id']}", params={"outputs_root": str(outputs_root)})
+    assert fetch_response.status_code == 200
+    manifest = fetch_response.json()
+    assert manifest["ids"]["run_id"] == run_body["run_id"]

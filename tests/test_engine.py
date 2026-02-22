@@ -181,3 +181,32 @@ def test_compare_cost_weight_penalizes_expensive_candidate() -> None:
 
     assert no_cost_weight.delta_intervention_cost > 0.0
     assert high_cost_weight.score_delta < no_cost_weight.score_delta
+
+
+def test_run_with_artifacts_writes_manifest(tmp_path: Path) -> None:
+    engine = SimulationEngine(
+        processed_root=tmp_path / "data" / "processed",
+        artifact_root=tmp_path / "artifacts" / "simulation_runs",
+    )
+    request = ScenarioRequest(
+        scenario_id="artifact-run",
+        seed=42,
+        steps=4,
+        interventions=[],
+        meta={"stac_items": ["runs/source/stac/items/a.json"]},
+    )
+
+    result = engine.run_with_artifacts(request)
+    assert isinstance(result.run_id, str) and result.run_id
+    assert isinstance(result.semantic_id, str) and result.semantic_id
+    assert isinstance(result.manifest_file, str) and result.manifest_file
+
+    manifest_path = Path(result.manifest_file)
+    assert manifest_path.exists()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["run_id"] == result.run_id
+    assert manifest["semantic_id"] == result.semantic_id
+    assert manifest["rng"]["seed"] == request.seed
+    assert manifest["grid"]["cells"] == engine.grid.size()
+    assert manifest["state_schema"]["N_shape"] == [engine.grid.size(), 3]
+    assert manifest["checksums"]["request"].startswith("sha256:")

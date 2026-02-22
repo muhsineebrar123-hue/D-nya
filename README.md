@@ -16,6 +16,7 @@ Counterfactual iklim, biyoceitlilik, insan baskisi ve goc etkilerini ayni simül
 - `docs/calisma_notu_nazim_2026-02-16.md`: Proje vizyonu, moduller, lisans stratejisi ve kalite metodolojisi calisma notu.
 - `docs/demo_runbook.md`: 23 Mart teslimi icin offline/hibrit demo calistirma adimlari.
 - `docs/SUBMODULES.md`: Opsiyonel external model submodule entegrasyon rehberi.
+- `docs/TWIN_RUN.md`: Twin cycle v0 endpointi ve artifact sozlesmesi.
 
 ## Kalici not duzeni (oturumlar degisse de)
 - `AGENTS.md` dosyasini oku.
@@ -51,6 +52,8 @@ bash scripts/check_wsl_dev_env.sh
 - `POST /simulate/data-gaps`
 - `GET /data/sources`
 - `POST /data/ingest`
+- `POST /twin/run`
+- `GET /runs/{run_id}`
 
 ## Moduler mimari prensibi (kalici)
 - `api` katmani sadece kompozisyon ve HTTP adaptoru gorevi gorur.

@@ -10,4 +10,6 @@ data/processed/*
 !data/.gitkeep
 artifacts/*
 !artifacts/.gitkeep
+outputs/*
+!outputs/.gitkeep
 *.egg-info/

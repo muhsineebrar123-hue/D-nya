@@ -2022,3 +2022,52 @@ Next suggested step:
   - Workflow diff confirms conditional execution for determinism and perf-smoke based on path filter output.
 - Next suggested step:
   - Implement D3 causal-trace detail panel in frontend (cell-focused evidence view) and add corresponding browser smoke assertion.
+### 2026-02-22 (PR-1 twin run foundation delivered)
+- Date:
+  - 2026-02-22
+- What changed:
+  - Added deterministic ID utilities for `semantic_id` and `run_id` generation.
+  - Added canonical JSON + checksum helpers and atomic artifact writer.
+  - Added TwinEngine v0 with standardized run artifact output under `outputs/runs/<run_id>/`.
+  - Added new API endpoints:
+    - `POST /twin/run`
+    - `GET /runs/{run_id}`
+  - Added twin request/response models and integrated TwinEngine into API container.
+  - Added deterministic test coverage for canonical serialization, ID stability, and twin artifact generation.
+  - Added `pytest.ini` (`testpaths = tests`) to keep local test discovery scoped to project tests after CESM submodule expansion.
+  - Added docs and repo hygiene updates for twin run flow (`docs/TWIN_RUN.md`, `outputs/.gitkeep`, README and .gitignore updates).
+- Why it changed:
+  - To deliver PR-1 as a reproducible digital-twin run baseline with stable IDs, traceable artifacts, and API-level retrieval.
+- Which files were touched:
+  - `.gitignore`
+  - `README.md`
+  - `pytest.ini`
+  - `outputs/.gitkeep`
+  - `docs/TWIN_RUN.md`
+  - `src/world_twin/api/container.py`
+  - `src/world_twin/api/main.py`
+  - `src/world_twin/models/state.py`
+  - `src/world_twin/simulation/engine.py`
+  - `src/world_twin/simulation/run_artifacts.py`
+  - `src/world_twin/artifacts/__init__.py`
+  - `src/world_twin/artifacts/checksums.py`
+  - `src/world_twin/artifacts/ids.py`
+  - `src/world_twin/artifacts/store.py`
+  - `src/world_twin/io/__init__.py`
+  - `src/world_twin/io/json_canonical.py`
+  - `src/world_twin/io/features_adapter.py`
+  - `src/world_twin/twin_engine/__init__.py`
+  - `src/world_twin/twin_engine/context.py`
+  - `src/world_twin/twin_engine/tasks.py`
+  - `src/world_twin/twin_engine/engine.py`
+  - `tests/test_api.py`
+  - `tests/test_engine.py`
+  - `tests/test_canonical_json.py`
+  - `tests/test_run_ids.py`
+  - `tests/test_twin_run_artifacts.py`
+  - `PROJECT_NOTES.md`
+- Validation:
+  - `.venv/Scripts/python.exe -m ruff check src/world_twin/artifacts src/world_twin/io src/world_twin/twin_engine src/world_twin/api/main.py src/world_twin/api/container.py src/world_twin/models/state.py tests/test_api.py tests/test_canonical_json.py tests/test_run_ids.py tests/test_twin_run_artifacts.py` -> passed.
+  - `.venv/Scripts/python.exe -m pytest -q` -> `40 passed, 1 skipped`.
+- Next suggested step:
+  - PR-2: generate `qa.json` on `/twin/run` and include gate summaries (`golden`, `determinism`, `perf`, `invariants`) in manifest artifacts.

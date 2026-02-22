@@ -62,6 +62,22 @@ class ScenarioResult(BaseModel):
     total_intervention_cost: float
     applied_interventions: int
     causal_trace: list[str]
+    semantic_id: str | None = Field(
+        default=None,
+        description="Deterministic logical run identity for same scenario+seed+inputs.",
+    )
+    run_id: str | None = Field(
+        default=None,
+        description="Code-aware run identity used for artifact directory naming.",
+    )
+    manifest_file: str | None = Field(
+        default=None,
+        description="Path to persisted simulation manifest for this run.",
+    )
+    artifact_root: str | None = Field(
+        default=None,
+        description="Root directory containing run artifacts.",
+    )
 
 
 class TimelinePoint(BaseModel):
@@ -160,3 +176,31 @@ class IngestResponse(BaseModel):
     run_id: str
     output_dir: str
     items: list[IngestItemResult]
+
+
+class TwinRunInputs(BaseModel):
+    era5_path: str = Field(..., description="Path to ERA5 netCDF input file.")
+
+
+class TwinRunOutputs(BaseModel):
+    outputs_root: str = Field(default="outputs", description="Root directory for run artifacts.")
+
+
+class TwinRunRequest(BaseModel):
+    scenario_path: str = Field(..., description="Path to scenario JSON file.")
+    seed: int = Field(default=42, description="Random seed for deterministic simulation run.")
+    overrides_patch: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Optional RFC6902-style JSON patch operations applied to scenario payload.",
+    )
+    inputs: TwinRunInputs
+    outputs: TwinRunOutputs = Field(default_factory=TwinRunOutputs)
+
+
+class TwinRunResponse(BaseModel):
+    run_id: str
+    semantic_id: str
+    artifact_root: str
+    manifest_path: str
+    features_path: str
+    checksums_path: str
