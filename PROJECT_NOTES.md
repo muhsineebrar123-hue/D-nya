@@ -1989,3 +1989,19 @@ Next suggested step:
   - Working tree retains .vscode/settings.json as local modification.
 - Next suggested step:
   - Either commit .vscode/settings.json separately as environment preference, or restore it before pushing if it should stay local-only.
+### 2026-02-22 (Local editor settings cleanup: tracked restore path)
+- Date:
+  - 2026-02-22
+- What changed:
+  - Executed a safe settings cleanup routine for .vscode/settings.json and settings.json candidates.
+  - Detected .vscode/settings.json as tracked+modified and restored it with git restore.
+  - No untracked settings file required .git/info/exclude updates in this run.
+- Why it changed:
+  - To keep personal editor preferences out of active repo changes and prevent accidental settings commits.
+- Which files were touched:
+  - PROJECT_NOTES.md
+- Validation:
+  - Cleanup output: Tracked+modified: restore -> .vscode/settings.json.
+  - git status -sb after cleanup -> ## main...origin/main [ahead 1] (clean working tree).
+- Next suggested step:
+  - Push pending notes commit (e6159bf) if not pushed yet; keep future local-only editor changes uncommitted.
