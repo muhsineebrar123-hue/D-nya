@@ -9,6 +9,31 @@ env:
   PIP_RETRIES: "10"
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      simulation_relevant: ${{ steps.filter.outputs.simulation_relevant }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect simulation-relevant changes
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            simulation_relevant:
+              - 'src/world_twin/simulation/**'
+              - 'src/world_twin/models/state.py'
+              - 'contracts/scenario_spec.schema.json'
+              - 'golden/**'
+              - 'tests/test_determinism.py'
+              - 'tests/test_determinism_sim.py'
+              - 'tests/test_performance_budget.py'
+              - '.github/workflows/ci.yml'
+
   lint:
     runs-on: ubuntu-24.04
     steps:
@@ -121,7 +146,8 @@ jobs:
 
   determinism:
     runs-on: ubuntu-24.04
-    needs: test
+    needs: [test, changes]
+    if: ${{ needs.changes.outputs.simulation_relevant == 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -150,7 +176,8 @@ jobs:
 
   perf-smoke:
     runs-on: ubuntu-24.04
-    needs: test
+    needs: [test, changes]
+    if: ${{ needs.changes.outputs.simulation_relevant == 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

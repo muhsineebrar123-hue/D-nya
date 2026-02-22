@@ -2005,3 +2005,20 @@ Next suggested step:
   - git status -sb after cleanup -> ## main...origin/main [ahead 1] (clean working tree).
 - Next suggested step:
   - Push pending notes commit (e6159bf) if not pushed yet; keep future local-only editor changes uncommitted.
+### 2026-02-22 (CI path-filter for determinism/perf-smoke)
+- Date:
+  - 2026-02-22
+- What changed:
+  - Added a new changes job in .github/workflows/ci.yml using dorny/paths-filter@v3.
+  - Introduced simulation_relevant path set for simulation-core and long-horizon gates.
+  - Updated determinism and perf-smoke jobs to depend on changes and run only when simulation_relevant == true.
+- Why it changed:
+  - To reduce CI runtime/cost by skipping long-horizon gates on non-relevant changes while preserving protection on simulation-related edits.
+- Which files were touched:
+  - .github/workflows/ci.yml
+  - PROJECT_NOTES.md
+- Validation:
+  - .venv/Scripts/python.exe -m pytest -q tests/test_determinism.py tests/test_determinism_sim.py tests/test_performance_budget.py -> 3 passed.
+  - Workflow diff confirms conditional execution for determinism and perf-smoke based on path filter output.
+- Next suggested step:
+  - Implement D3 causal-trace detail panel in frontend (cell-focused evidence view) and add corresponding browser smoke assertion.
