@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "dims_order": [
+    "t",
+    "z",
+    "y",
+    "x"
+  ],
+  "default_chunks": {
+    "t": 1,
+    "z": 16,
+    "y": 256,
+    "x": 256
+  },
+  "fields": [
+    {
+      "name": "rho",
+      "dtype": "float32",
+      "units": "kg m-3",
+      "description": "Density field (example placeholder).",
+      "kind": "4d"
+    },
+    {
+      "name": "temp",
+      "dtype": "float32",
+      "units": "K",
+      "description": "Temperature field (example placeholder).",
+      "kind": "4d"
+    }
+  ]
+}

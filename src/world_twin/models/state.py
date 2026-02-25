@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
+from world_twin.models.roi import ROI
 
 
 class CellState(BaseModel):
@@ -151,6 +152,57 @@ class DataGapResult(BaseModel):
     recommendations: list[DataGapRecommendation]
 
 
+class AdaptiveRiskRequest(BaseModel):
+    scenario: ScenarioRequest
+    region_id: str | None = Field(
+        default=None,
+        description="Optional region identifier for contextual reporting.",
+    )
+    candidate_species: str | None = Field(
+        default=None,
+        description="Optional species label for introduction impact analysis.",
+    )
+    introduction_intensity: float = Field(default=0.35, ge=0.0, le=1.0)
+    migration_push_intensity: float = Field(default=0.45, ge=0.0, le=1.0)
+    sea_level_rise_m: float = Field(default=0.5, ge=0.0, le=10.0)
+
+
+class SpeciesIntroductionImpact(BaseModel):
+    region_id: str
+    candidate_species: str
+    net_ecological_score_delta: float
+    delta_habitat: float
+    delta_biodiversity: float
+    delta_human_pressure: float
+    delta_uncertainty: float
+    risk_level: Literal["low", "moderate", "high"]
+    recommendation: str
+
+
+class SpeciesEmergenceSignal(BaseModel):
+    region_id: str
+    emergence_score: float = Field(ge=0.0, le=1.0)
+    class_label: Literal["unlikely", "watch", "probable"]
+    rationale: str
+
+
+class MigrationImpactSummary(BaseModel):
+    region_id: str
+    migration_pressure_score: float = Field(ge=0.0, le=1.0)
+    displaced_population_index: float = Field(ge=0.0, le=1.0)
+    receiving_region_stress_index: float = Field(ge=0.0, le=1.0)
+    risk_level: Literal["low", "moderate", "high"]
+    rationale: str
+
+
+class AdaptiveRiskResult(BaseModel):
+    scenario_id: str
+    species_introduction: SpeciesIntroductionImpact
+    species_emergence: SpeciesEmergenceSignal
+    migration_impact: MigrationImpactSummary
+    notes: list[str]
+
+
 class IngestRequest(BaseModel):
     sources: list[Literal["gbif", "worldcover", "era5"]] = Field(default_factory=lambda: ["gbif", "worldcover"])
     bbox: list[float] | None = Field(
@@ -186,6 +238,17 @@ class TwinRunOutputs(BaseModel):
     outputs_root: str = Field(default="outputs", description="Root directory for run artifacts.")
 
 
+class TwinRunVolume(BaseModel):
+    nz: int = Field(default=8, ge=1, le=128, description="Vertical layer count for volume3d runs.")
+    steps: int | None = Field(default=None, ge=1, le=2000, description="Optional override for volume timesteps.")
+    zarr_version: Literal[2, 3] = Field(default=3, description="Target Zarr format version.")
+    chunk_t: int = Field(default=1, ge=1, le=256)
+    chunk_z: int = Field(default=8, ge=1, le=256)
+    chunk_y: int = Field(default=18, ge=1, le=4096)
+    chunk_x: int = Field(default=36, ge=1, le=4096)
+    append_supported: bool = Field(default=True, description="Whether writer should use append-by-time flow.")
+
+
 class TwinRunRequest(BaseModel):
     scenario_path: str = Field(..., description="Path to scenario JSON file.")
     seed: int = Field(default=42, description="Random seed for deterministic simulation run.")
@@ -193,6 +256,9 @@ class TwinRunRequest(BaseModel):
         default_factory=list,
         description="Optional RFC6902-style JSON patch operations applied to scenario payload.",
     )
+    mode: Literal["default", "classic", "volume3d"] = Field(default="default", description="Twin run execution mode.")
+    roi: ROI | None = Field(default=None, description="Optional ROI selector for volume runs.")
+    volume: TwinRunVolume = Field(default_factory=TwinRunVolume)
     inputs: TwinRunInputs
     outputs: TwinRunOutputs = Field(default_factory=TwinRunOutputs)
 
@@ -205,3 +271,40 @@ class TwinRunResponse(BaseModel):
     features_path: str
     qa_path: str
     checksums_path: str
+    volume_store_path: str | None = None
+    volume_index_path: str | None = None
+    roi_applied: bool = False
+    roi: dict[str, Any] | None = None
+
+
+class VolumeFieldResponse(BaseModel):
+    run_id: str
+    field: str
+    t_index: int
+    z_index: int
+    shape: dict[str, int]
+    y_coords: list[float]
+    x_coords: list[float]
+    values: list[list[float]]
+
+
+class VolumeProfileResponse(BaseModel):
+    run_id: str
+    field: str
+    t_index: int
+    y_index: int
+    x_index: int
+    z_coords: list[float]
+    values: list[float]
+
+
+class VolumeCubeResponse(BaseModel):
+    run_id: str
+    field: str
+    slices: dict[str, list[int]]
+    shape: dict[str, int]
+    t_coords: list[float]
+    z_coords: list[float]
+    y_coords: list[float]
+    x_coords: list[float]
+    values: list[list[list[list[float]]]]

@@ -6,3 +6,14 @@ ruff>=0.6.0
 jsonschema>=4.21.0
 PyYAML>=6.0
 pystac[validation]>=1.10.0
+PySide6>=6.8.0
+pyvista>=0.44.0
+pyvistaqt>=0.11.0
+pyinstaller>=6.10.0
+
+# --- B-Physical MVP: 4D/chunked backend (Zarr path) ---
+xarray==2026.2.0
+zarr==3.1.5
+numcodecs==0.16.5
+# Optional for remote stores/future S3-GCS integration:
+# fsspec==2026.2.0

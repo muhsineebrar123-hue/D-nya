@@ -15,8 +15,10 @@ Counterfactual iklim, biyoceitlilik, insan baskisi ve goc etkilerini ayni simül
 ## Ek dokuman
 - `docs/calisma_notu_nazim_2026-02-16.md`: Proje vizyonu, moduller, lisans stratejisi ve kalite metodolojisi calisma notu.
 - `docs/demo_runbook.md`: 23 Mart teslimi icin offline/hibrit demo calistirma adimlari.
+- `docs/march13_delivery_plan.md`: 13 Mart 2026 teslimi icin must-ship paket ve tarihli uygulama plani.
 - `docs/SUBMODULES.md`: Opsiyonel external model submodule entegrasyon rehberi.
 - `docs/TWIN_RUN.md`: Twin cycle v0 endpointi ve artifact sozlesmesi.
+- `docs/two_person_collaboration.md`: 2 bilgisayar / 2 kisi paralel gelistirme, branch/PR ve cakisama azaltma rehberi.
 
 ## Kalici not duzeni (oturumlar degisse de)
 - `AGENTS.md` dosyasini oku.
@@ -32,6 +34,27 @@ Counterfactual iklim, biyoceitlilik, insan baskisi ve goc etkilerini ayni simül
 ```powershell
 .\scripts\setup_vscode_extensions.ps1
 ```
+
+## 2 kisi hizli workflow
+- Yeni feature branch baslat:
+```powershell
+.\scripts\team_start_feature.ps1 -BranchName "feat/ornek-konu"
+```
+- PR oncesi current branch'i `main` ile senkron et:
+```powershell
+.\scripts\team_sync_with_main.ps1
+```
+- Ayrintili kural ve is bolumu:
+  - `docs/two_person_collaboration.md`
+- `main` branch protection'i CLI ile basmak icin (`gh auth login` sonrasi):
+```powershell
+.\scripts\set_main_branch_protection.ps1
+```
+- Not:
+  - Private repo + GitHub Free planinda branch protection API `403` verebilir.
+  - Bu durumda repo'yu `public` yapmak veya GitHub `Pro/Team` plana gecmek gerekir.
+- Saatlik GitHub snapshot workflow:
+  - `.github/workflows/hourly-snapshot.yml` (`cron: 0 * * * *`)
 
 ## WSL + Codex hizli kurulum
 - Ubuntu WSL ortami icinde tek komut:
@@ -50,10 +73,42 @@ bash scripts/check_wsl_dev_env.sh
 - `POST /simulate/counterfactual`
 - `POST /simulate/compare`
 - `POST /simulate/data-gaps`
+- `POST /simulate/adaptive-risk`
 - `GET /data/sources`
 - `POST /data/ingest`
 - `POST /twin/run`
+- `POST /runs` (alias of `/twin/run`)
 - `GET /runs/{run_id}`
+- `GET /workbench/algorithms`
+- `GET /workbench/algorithms/{id}/schema`
+- `POST /workbench/jobs`
+- `GET /workbench/jobs`
+- `GET /workbench/jobs/{id}`
+- `GET /workbench/jobs/{id}/logs`
+- `POST /workbench/jobs/{id}/cancel`
+- `GET /volume/field`
+- `GET /volume/profile`
+- `GET /volume/cube`
+- `GET /volume/cube/binary`
+
+Volume read notu:
+- `/volume/profile` endpointi `lat+lon` ile en yakin `y/x` hucre secimini destekler.
+- `/volume/field` ve `/volume/cube` endpointleri `*_stride` parametreleri ile decimation destekler.
+- `/volume/cube` endpointi `lat+lon+radius` ile koordinat merkezli pencere secimini destekler.
+- `/volume/cube/binary` endpointi buyuk hacim taleplerinde `binary_format=npy|npz` ile streaming binary cikti verir.
+- `/volume/cube/binary` endpointinde `value_dtype=float32|float16`, `quantization=none|scale_offset`, `compression=none|gzip`, `chunk_bytes` parametreleri desteklenir.
+
+Twin volume ROI notu:
+- `POST /twin/run` isteginde `mode=volume3d` ile birlikte `roi` gonderilebilir.
+- Desteklenen ilk ROI tipi: `bbox` (`bounds=[min_lon,min_lat,max_lon,max_lat]`).
+- ROI uygulandiginda yanitta `roi_applied=true` gelir ve artifact `fields.zarr` attrs icinde ROI metadata tutulur.
+- `era5_path` gercek NetCDF ise motor `t2m/tas` ve `tp/pr` benzeri degiskenleri okuyup
+  `manifest.inputs.era5.summary` altina sicaklik/yagis ortalamasi yazar; volume taban alanlari bu ozetle ayarlanir.
+
+Workbench notu:
+- Processing algoritmalari `/workbench/algorithms` uzerinden listelenir.
+- Parametre formu backend schema'si `/workbench/algorithms/{id}/schema` ile alinabilir.
+- Agir lokal run'lar `/workbench/jobs` ile queue edilir; durum ve loglar jobs endpointlerinden izlenir.
 
 ## Moduler mimari prensibi (kalici)
 - `api` katmani sadece kompozisyon ve HTTP adaptoru gorevi gorur.
@@ -175,6 +230,12 @@ Demo package:
 .\scripts\demo_hybrid.ps1 -ApiRoot http://127.0.0.1:8000
 ```
 
+Release gate (go/no-go):
+```powershell
+.\scripts\release_gate.ps1 -Profile quick
+.\scripts\release_gate.ps1 -Profile full
+```
+
 Opsiyonel external submodule kurulum:
 ```bash
 bash scripts/add_submodules.sh --core
@@ -225,6 +286,7 @@ Browser smoke test (opsiyonel, canli click-flow):
 
 CI:
 - GitHub Actions workflow: `.github/workflows/ci.yml`
+- Manuel release-candidate gate workflow: `.github/workflows/release-gate.yml` (`workflow_dispatch`, profile=`quick|full`)
 - Joblar:
   - `lint`: Ruff + architecture lint (testten once zorunlu)
   - `lint` icinde contract validation da zorunlu (`scripts/validate_contracts.py`)
@@ -244,6 +306,56 @@ Frontend:
   - Timeline modu: adim slider + play/pause
   - A/B fark modu: baseline ve candidate senaryo farklarini harita uzerinde izleme
   - Data-gap paneli: `/simulate/data-gaps` onerilerini kart listesi olarak gosterme
+
+Desktop Workbench (PySide6 + PyVista):
+- Tek komut local baslatma (API + desktop):
+```powershell
+.\scripts\start_workbench.ps1
+```
+- Sadece desktop baslatma (API zaten calisiyorsa):
+```powershell
+.\scripts\start_workbench.ps1 -SkipApi
+```
+- Windows executable build (PyInstaller):
+```powershell
+.\scripts\build_workbench_installer.ps1
+```
+- Workbench acilisinda globe artik stilize `kita/okyanus` renk dagilimi ve yari-seffaf atmosfer kabugu ile gelir.
+- Toolbar'daki `Earth` secicisi ile `Stylized` ve `Data-driven` modlari arasinda gecis yapilabilir.
+- `Data-driven` mod, `examples/world_landmask_coarse.geojson` dosyasindaki kara maskesini kullanir.
+- Layer Tree'de volume katmani secildiginde Properties panelinde Layer Inspector acilir.
+- Layer Inspector: `t`/`z` dilimi, `opacity`, `palette`, `Play Timeline/Pause Playback`, `Playback Speed`, `Prefetch adjacent t slices`, `Prefetch Radius`, `Reset Cache` ve `Reload Slice` kontrollerini sunar.
+- Toolbar'da `Reset All Caches` aksiyonu tum layer cache bellegini tek tikla temizler.
+- Toolbar'da `Export Diagnostics JSON` aksiyonu anlik telemetry snapshot'unu `.json` olarak disa aktarir.
+- Toolbar'da `Compare Diagnostics JSON` aksiyonu iki snapshot dosyasini secip fark raporu uretir.
+- Toolbar'da `Cache H/M` etiketi layer slice cache hit/miss sayaclarini canli gosterir.
+- Status bar'da `Prefetch Q/D/F` ozeti prefetch kuyruk/success/fail sayaçlarini canli gosterir.
+- Layer Tree tooltip'i her katman icin `cache_slices`, `cache_mb` ve `pending_prefetch` degerlerini gosterir.
+- `Diagnostics` dock'u prefetch latency p50/p95 ve per-layer cache utilization bilgisini canli gosterir.
+- `Diagnostics Compare` dock'u secilen iki diagnostics JSON snapshot'u arasindaki deltalari listeler.
+- `Twin Volume3D Run` secildiginde `scenario_path`/`era5_path` alanlari varsayilan olarak
+  `examples/workbench_scenario.json` ve `examples/workbench_era5.nc` ile dolar.
+- `scenario_path` ve `era5_path` alanlarinda `...` butonu ile dosya secimi yapilabilir.
+- `feature_run_id` alani `data/processed/<run_id>/features.json` klasorlerinden secim sunar;
+  secildiginde Workbench run deterministic init'i bu features dosyasini kullanir.
+- `feature_run_id` seciminde form altinda `Feature Preview` satiri gorunur (`cell_count`, `generated_at`, `modified_at`).
+- `Use Latest Processed Run` butonu en son guncellenen gecerli `feature_run_id` degerini tek tikla uygular.
+- `Run Adaptive Risk Screen` butonu `scenario_path` tabanli olarak `/simulate/adaptive-risk` cagrisi yapar ve sonucunu `Adaptive Risk Screen` dock'unda ozetler.
+- Adaptive risk icin formda ayarlanabilir kontrol alanlari vardir:
+  - `Adaptive intro intensity`
+  - `Adaptive migration intensity`
+  - `Adaptive sea level rise (m)`
+  - `Adaptive region id`
+  - `Adaptive candidate species`
+- `Adaptive region id` ve `Adaptive candidate species` alanlari, secili `scenario_path` dosyasinda
+  `meta.adaptive_risk` (yoksa `meta`) altinda deger varsa form acilisinda otomatik doldurulur.
+- `Reload Context From Scenario` butonu bu iki alani secili `scenario_path` metadata'sindan
+  yeniden yukler (bulunamazsa varsayilan degerlere doner).
+- `Adaptive region id` ve `Adaptive candidate species` icin `Keep Manual Value` secilirse
+  context reload bu alanlari degistirmez.
+- Alanlar bos gonderilirse backend ayni ornek dosyalari otomatik kullanir ve path'leri repo kokune gore resolve eder.
+- `overrides_patch` ve `volume` alanlari JSON metni olarak girildiginde backend'e dogru tipte iletilir.
+- Son `done` run parametreleri algoritma bazli olarak `outputs/workbench_form_values.json` dosyasina yazilir ve form tekrar acildiginda otomatik yuklenir.
 
 ## Ornek testler
 ```bat
@@ -298,6 +410,13 @@ Yanitta:
 curl -X POST http://localhost:8000/simulate/data-gaps ^
   -H "Content-Type: application/json" ^
   --data-binary "@examples/simulate_data_gaps.json"
+```
+
+Adaptive risk screening (species + emergence + migration):
+```bat
+curl -X POST http://localhost:8000/simulate/adaptive-risk ^
+  -H "Content-Type: application/json" ^
+  --data-binary "@examples/simulate_adaptive_risk.json"
 ```
 
 ```bat

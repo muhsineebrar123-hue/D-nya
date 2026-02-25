@@ -15,6 +15,12 @@ dependencies = [
   "numpy>=1.26.4",
   "requests>=2.31.0",
   "cdsapi>=0.7.5",
+  # --- B-Physical MVP: 4D/chunked backend (Zarr path) ---
+  "xarray==2026.2.0",
+  "zarr==3.1.5",
+  "numcodecs==0.16.5",
+  # Optional for remote stores/future S3-GCS integration:
+  # "fsspec==2026.2.0",
 ]
 
 [project.optional-dependencies]

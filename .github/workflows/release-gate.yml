@@ -1,0 +1,76 @@
+name: release-gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Release gate profile"
+        required: true
+        default: full
+        type: choice
+        options:
+          - quick
+          - full
+      skip_browser_smoke:
+        description: "Skip browser smoke step in full profile"
+        required: true
+        default: false
+        type: boolean
+      python_version:
+        description: "Python version for release gate run"
+        required: true
+        default: "3.11"
+        type: string
+
+env:
+  PIP_DEFAULT_TIMEOUT: "120"
+  PIP_RETRIES: "10"
+
+jobs:
+  release-gate:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ github.event.inputs.python_version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+            requirements-geo.txt
+            pyproject.toml
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip install --only-binary=:all: --upgrade --force-reinstall -r requirements-geo.txt
+          pip install -e . --no-deps
+
+      - name: Run release gate
+        shell: pwsh
+        run: |
+          $profile = "${{ github.event.inputs.profile }}"
+          $skipBrowser = "${{ github.event.inputs.skip_browser_smoke }}"
+          if ($skipBrowser -eq "true") {
+            powershell -ExecutionPolicy Bypass -File .\scripts\release_gate.ps1 -Profile $profile -PythonExe python -SkipBrowserSmoke
+          }
+          else {
+            powershell -ExecutionPolicy Bypass -File .\scripts\release_gate.ps1 -Profile $profile -PythonExe python
+          }
+
+      - name: Upload release gate artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-gate-${{ github.run_id }}
+          path: |
+            artifacts/release_gate
+            artifacts/demo_package
+          if-no-files-found: warn

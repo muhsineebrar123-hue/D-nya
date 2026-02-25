@@ -46,7 +46,7 @@
         right: 12px;
         z-index: 10;
         display: grid;
-        grid-template-columns: minmax(300px, 400px) minmax(300px, 430px);
+        grid-template-columns: minmax(280px, 390px) minmax(280px, 420px) minmax(280px, 420px);
         gap: 12px;
         pointer-events: none;
       }
@@ -79,7 +79,8 @@
         margin-bottom: 3px;
       }
       .row input[type="range"],
-      .row select {
+      .row select,
+      .row input[type="text"] {
         width: 100%;
       }
       .layers {
@@ -124,6 +125,16 @@
         gap: 8px;
         align-items: center;
       }
+      .roi-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .roi-badge {
+        margin-top: 6px;
+        color: var(--muted);
+        font: 600 11px/1.2 "IBM Plex Mono", monospace;
+      }
       .meta {
         margin-top: 8px;
         color: var(--muted);
@@ -147,6 +158,9 @@
         max-height: 220px;
         overflow: auto;
       }
+      .cards.compact {
+        max-height: 120px;
+      }
       .card {
         border: 1px solid rgba(46, 196, 182, 0.45);
         border-radius: 9px;
@@ -159,6 +173,57 @@
       }
       .card p:last-child {
         margin-bottom: 0;
+      }
+      .param-row {
+        display: grid;
+        grid-template-columns: 110px 1fr;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      .param-row label {
+        color: var(--muted);
+        font: 600 11px/1.2 "Space Grotesk", sans-serif;
+      }
+      .param-row input,
+      .param-row select,
+      .param-row textarea {
+        width: 100%;
+        border-radius: 6px;
+        border: 1px solid rgba(103, 173, 176, 0.35);
+        background: rgba(1, 5, 8, 0.35);
+        color: var(--text);
+        padding: 5px 6px;
+        font: 500 11px/1.2 "IBM Plex Mono", monospace;
+      }
+      .param-row textarea {
+        min-height: 52px;
+        resize: vertical;
+      }
+      .layer-controls {
+        display: grid;
+        grid-template-columns: auto auto 1fr auto;
+        gap: 6px;
+        align-items: center;
+      }
+      .layer-controls input[type="range"] {
+        width: 100%;
+      }
+      .toolbar-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .wb-list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .wb-list-row button {
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 11px;
       }
       .badge {
         display: inline-block;
@@ -235,6 +300,14 @@
           <label>Katman opakligi: <span id="opacityLabel">0.66</span></label>
           <input id="opacityInput" type="range" min="0.2" max="1.0" step="0.02" value="0.66" />
         </div>
+        <div class="row">
+          <label>ROI secimi (bbox)</label>
+          <div class="roi-actions">
+            <button id="roiDrawBtn" class="ghost">ROI Ciz</button>
+            <button id="roiClearBtn" class="ghost">ROI Temizle</button>
+          </div>
+          <p class="roi-badge" id="roiLabel">ROI: tum dunya</p>
+        </div>
         <div class="row timeline">
           <div>
             <label>Timeline adimi: <span id="frameLabel">0</span></label>
@@ -246,6 +319,7 @@
           <button id="runTimelineBtn">Timeline Calistir</button>
           <button id="runCompareBtn" class="secondary">A/B Fark Haritasi</button>
           <button id="runDataGapBtn" class="ghost">Data-gap Onerileri</button>
+          <button id="runVolumeBtn" class="secondary">ROI Volume Calistir</button>
         </div>
         <p class="meta" id="modeLabel">Mode: idle</p>
       </section>
@@ -253,6 +327,59 @@
         <p class="title">Analiz Ciktisi <span id="stepBadge" class="badge">step=0</span></p>
         <pre id="output">API ciktilari burada gosterilecek.</pre>
         <div id="gapCards" class="cards"></div>
+      </section>
+      <section class="panel">
+        <p class="title">Workbench</p>
+        <p class="sub">Algorithm sec, ROI ile local job kuyruga al, layer ve loglari takip et.</p>
+        <div class="row">
+          <label>Algorithm</label>
+          <select id="wbAlgorithmSelect"></select>
+        </div>
+        <div class="row">
+          <label>Compute profile</label>
+          <select id="wbProfileSelect">
+            <option value="fast">fast</option>
+            <option value="balanced" selected>balanced</option>
+            <option value="heavy">heavy</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>Scenario path</label>
+          <input id="wbScenarioPath" type="text" value="golden/scenarios/all2300_global_mid.json" />
+        </div>
+        <div class="row">
+          <label>ERA5 path</label>
+          <input id="wbEra5Path" type="text" value="golden/scenarios/all2300_global_mid.json" />
+        </div>
+        <div class="row">
+          <label>Outputs root</label>
+          <input id="wbOutputsRoot" type="text" value="outputs" />
+        </div>
+        <div class="row toolbar-3">
+          <button id="wbLoadSchemaBtn" class="ghost">Schema Yukle</button>
+          <button id="wbQueueJobBtn" class="secondary">Is Kuyruga Al</button>
+          <button id="wbRefreshJobsBtn" class="ghost">Jobs Yenile</button>
+        </div>
+        <div class="row">
+          <label>Schema Preview</label>
+          <pre id="wbSchemaPreview">{}</pre>
+        </div>
+        <div class="row">
+          <label>Dynamic Params</label>
+          <div id="wbParamForm" class="cards"></div>
+        </div>
+        <div class="row">
+          <label>Jobs</label>
+          <div id="wbJobsList" class="cards compact"></div>
+        </div>
+        <div class="row">
+          <label>Layer Tree</label>
+          <div id="wbLayersList" class="cards compact"></div>
+        </div>
+        <div class="row">
+          <label>Job Logs</label>
+          <pre id="wbLogOutput">No job selected.</pre>
+        </div>
       </section>
     </div>
 
@@ -263,6 +390,18 @@
         ""
       );
       let viewer = null;
+
+      function ensureVisibleGlobe() {
+        if (!viewer || !viewer.scene || !viewer.scene.globe) return;
+        viewer.scene.globe.show = true;
+        if (viewer.scene.globe.translucency) {
+          viewer.scene.globe.translucency.enabled = false;
+        }
+        viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString("#2f444f");
+        viewer.scene.globe.enableLighting = false;
+        viewer.scene.globe.depthTestAgainstTerrain = false;
+      }
+
       try {
         Cesium.Ion.defaultAccessToken = "";
         viewer = new Cesium.Viewer("cesiumContainer", {
@@ -272,7 +411,8 @@
           selectionIndicator: false,
           shouldAnimate: false,
         });
-        viewer.scene.globe.enableLighting = true;
+        ensureVisibleGlobe();
+        window.viewer = viewer;
         viewer.camera.flyTo({
           destination: Cesium.Cartesian3.fromDegrees(20, 25, 20_000_000),
           duration: 0.1,
@@ -300,6 +440,23 @@
       const stepBadge = document.getElementById("stepBadge");
       const output = document.getElementById("output");
       const gapCards = document.getElementById("gapCards");
+      const runVolumeBtn = document.getElementById("runVolumeBtn");
+      const roiDrawBtn = document.getElementById("roiDrawBtn");
+      const roiClearBtn = document.getElementById("roiClearBtn");
+      const roiLabel = document.getElementById("roiLabel");
+      const wbAlgorithmSelect = document.getElementById("wbAlgorithmSelect");
+      const wbProfileSelect = document.getElementById("wbProfileSelect");
+      const wbScenarioPath = document.getElementById("wbScenarioPath");
+      const wbEra5Path = document.getElementById("wbEra5Path");
+      const wbOutputsRoot = document.getElementById("wbOutputsRoot");
+      const wbLoadSchemaBtn = document.getElementById("wbLoadSchemaBtn");
+      const wbQueueJobBtn = document.getElementById("wbQueueJobBtn");
+      const wbRefreshJobsBtn = document.getElementById("wbRefreshJobsBtn");
+      const wbSchemaPreview = document.getElementById("wbSchemaPreview");
+      const wbParamForm = document.getElementById("wbParamForm");
+      const wbJobsList = document.getElementById("wbJobsList");
+      const wbLayersList = document.getElementById("wbLayersList");
+      const wbLogOutput = document.getElementById("wbLogOutput");
 
       const layerChecks = {
         habitat: document.getElementById("layerHabitat"),
@@ -315,6 +472,23 @@
         frames: [],
         playing: false,
         timer: null,
+        roi: null,
+        roiEntity: null,
+        roiHandler: null,
+        roiStart: null,
+        roiCurrent: null,
+        twinScenarioPath: "golden/scenarios/all2300_global_mid.json",
+        twinEra5Path: "golden/scenarios/all2300_global_mid.json",
+        twinOutputsRoot: "outputs",
+        workbench: {
+          selectedAlgorithm: null,
+          selectedJobId: null,
+          schema: null,
+          pollTimer: null,
+          paramInputs: {},
+          renderedLayers: {},
+          layerConfigs: {},
+        },
       };
 
       stepsInput.addEventListener("input", () => {
@@ -336,6 +510,123 @@
 
       function clamp(value, minValue = 0, maxValue = 1) {
         return Math.max(minValue, Math.min(maxValue, value));
+      }
+
+      function toDegrees(carto) {
+        return {
+          lon: Cesium.Math.toDegrees(carto.longitude),
+          lat: Cesium.Math.toDegrees(carto.latitude),
+        };
+      }
+
+      function pickCartographicFromScreen(position) {
+        if (!viewer) return null;
+        const ray = viewer.camera.getPickRay(position);
+        if (!ray) return null;
+        const cartesian = viewer.scene.globe.pick(ray, viewer.scene);
+        if (!cartesian) return null;
+        return Cesium.Cartographic.fromCartesian(cartesian);
+      }
+
+      function rectangleFromCartographic(a, b) {
+        const west = Math.min(a.longitude, b.longitude);
+        const east = Math.max(a.longitude, b.longitude);
+        const south = Math.min(a.latitude, b.latitude);
+        const north = Math.max(a.latitude, b.latitude);
+        return new Cesium.Rectangle(west, south, east, north);
+      }
+
+      function updateRoiLabel() {
+        if (!appState.roi) {
+          roiLabel.textContent = "ROI: tum dunya";
+          return;
+        }
+        const [minLon, minLat, maxLon, maxLat] = appState.roi.bounds;
+        roiLabel.textContent =
+          `ROI: [${minLon.toFixed(2)}, ${minLat.toFixed(2)}] -> [${maxLon.toFixed(2)}, ${maxLat.toFixed(2)}]`;
+      }
+
+      function clearRoiSelection() {
+        if (appState.roiEntity && viewer) {
+          viewer.entities.remove(appState.roiEntity);
+        }
+        appState.roiEntity = null;
+        appState.roi = null;
+        appState.roiStart = null;
+        appState.roiCurrent = null;
+        if (appState.roiHandler) {
+          appState.roiHandler.destroy();
+          appState.roiHandler = null;
+        }
+        updateRoiLabel();
+      }
+
+      function finalizeRoiSelection() {
+        if (!appState.roiStart || !appState.roiCurrent) return;
+        const a = toDegrees(appState.roiStart);
+        const b = toDegrees(appState.roiCurrent);
+        const bounds = [
+          Math.min(a.lon, b.lon),
+          Math.min(a.lat, b.lat),
+          Math.max(a.lon, b.lon),
+          Math.max(a.lat, b.lat),
+        ];
+        appState.roi = {
+          type: "bbox",
+          crs: "EPSG:4326",
+          bounds,
+        };
+        updateRoiLabel();
+      }
+
+      function startRoiDrawMode() {
+        if (!viewer) return;
+        if (appState.roiHandler) {
+          appState.roiHandler.destroy();
+          appState.roiHandler = null;
+        }
+        appState.roiStart = null;
+        appState.roiCurrent = null;
+
+        appState.roiHandler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+        appState.roiHandler.setInputAction((movement) => {
+          const picked = pickCartographicFromScreen(movement.position);
+          if (!picked) return;
+          if (!appState.roiStart) {
+            appState.roiStart = picked;
+            appState.roiCurrent = picked;
+            if (appState.roiEntity) {
+              viewer.entities.remove(appState.roiEntity);
+            }
+            appState.roiEntity = viewer.entities.add({
+              rectangle: {
+                coordinates: new Cesium.CallbackProperty(() => {
+                  if (!appState.roiStart || !appState.roiCurrent) return null;
+                  return rectangleFromCartographic(appState.roiStart, appState.roiCurrent);
+                }, false),
+                material: Cesium.Color.fromBytes(46, 196, 182).withAlpha(0.18),
+                outline: true,
+                outlineColor: Cesium.Color.fromBytes(255, 183, 3).withAlpha(0.95),
+                outlineWidth: 2,
+              },
+            });
+            return;
+          }
+          appState.roiCurrent = picked;
+          finalizeRoiSelection();
+          if (appState.roiHandler) {
+            appState.roiHandler.destroy();
+            appState.roiHandler = null;
+          }
+        }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+        appState.roiHandler.setInputAction((movement) => {
+          if (!appState.roiStart) return;
+          const picked = pickCartographicFromScreen(movement.endPosition);
+          if (!picked) return;
+          appState.roiCurrent = picked;
+          finalizeRoiSelection();
+        }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
       }
 
       function lerp(a, b, t) {
@@ -462,6 +753,10 @@
       }
 
       function baseScenarioPayload(scenarioId, interventionType) {
+        const meta = {};
+        if (appState.roi) {
+          meta.roi = appState.roi;
+        }
         return {
           scenario_id: scenarioId,
           seed: 42,
@@ -473,6 +768,7 @@
               duration_steps: 1,
             },
           ],
+          meta,
         };
       }
 
@@ -486,6 +782,467 @@
           throw new Error(`HTTP ${response.status} at ${url}`);
         }
         return response.json();
+      }
+
+      async function fetchGetJson(url) {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} at ${url}`);
+        }
+        return response.json();
+      }
+
+      function clamp01(value) {
+        return Math.max(0, Math.min(1, Number(value)));
+      }
+
+      function computeCellEdges(coords) {
+        const values = (coords || []).map((item) => Number(item));
+        if (!values.length) return [];
+        if (values.length === 1) return [values[0] - 0.5, values[0] + 0.5];
+        const edges = new Array(values.length + 1);
+        for (let idx = 1; idx < values.length; idx += 1) {
+          edges[idx] = (values[idx - 1] + values[idx]) / 2;
+        }
+        edges[0] = values[0] - (edges[1] - values[0]);
+        edges[values.length] = values[values.length - 1] + (values[values.length - 1] - edges[values.length - 1]);
+        return edges;
+      }
+
+      function normalize2dMatrix(values) {
+        const rows = Array.isArray(values) ? values : [];
+        let min = Number.POSITIVE_INFINITY;
+        let max = Number.NEGATIVE_INFINITY;
+        rows.forEach((row) => {
+          row.forEach((value) => {
+            const numeric = Number(value);
+            if (!Number.isFinite(numeric)) return;
+            min = Math.min(min, numeric);
+            max = Math.max(max, numeric);
+          });
+        });
+        if (!Number.isFinite(min) || !Number.isFinite(max)) {
+          min = 0;
+          max = 1;
+        }
+        const span = max - min;
+        const normalized = rows.map((row) =>
+          row.map((value) => {
+            const numeric = Number(value);
+            if (!Number.isFinite(numeric)) return 0;
+            if (span <= 1e-9) return 0.5;
+            return clamp01((numeric - min) / span);
+          })
+        );
+        return { normalized, min, max };
+      }
+
+      function clearRenderedLayer(layerId) {
+        const rendered = appState.workbench.renderedLayers[layerId];
+        if (!rendered || !viewer) return;
+        rendered.entities.forEach((entity) => viewer.entities.remove(entity));
+        delete appState.workbench.renderedLayers[layerId];
+      }
+
+      function applyLayerStyle(layerId) {
+        const rendered = appState.workbench.renderedLayers[layerId];
+        const config = appState.workbench.layerConfigs[layerId];
+        if (!rendered || !config) return;
+        rendered.entities.forEach((entity) => {
+          entity.show = Boolean(config.visible);
+          if (entity._wbBaseColor) {
+            entity.rectangle.material = entity._wbBaseColor.withAlpha(clamp01(config.opacity));
+          }
+        });
+      }
+
+      async function ensureVolumeLayerRendered(layerId) {
+        const config = appState.workbench.layerConfigs[layerId];
+        if (!config) return;
+        if (!viewer) {
+          wbLogOutput.textContent = "Cesium kapali: layer render edilemiyor.";
+          return;
+        }
+        const outputsRoot = (wbOutputsRoot.value || "outputs").trim();
+        const runId = encodeURIComponent(String(config.run_id || ""));
+        const field = encodeURIComponent(String(config.field || "tracer"));
+        const payload = await fetchGetJson(
+          `${API_ROOT}/volume/field?run_id=${runId}&field=${field}&t=0&z=0&outputs_root=${encodeURIComponent(outputsRoot)}`
+        );
+        const yEdges = computeCellEdges(payload.y_coords || []);
+        const xEdges = computeCellEdges(payload.x_coords || []);
+        if (yEdges.length < 2 || xEdges.length < 2) {
+          throw new Error("Volume field coordinate edges are invalid.");
+        }
+        clearRenderedLayer(layerId);
+        const normalized = normalize2dMatrix(payload.values || []).normalized;
+        const entities = [];
+        for (let yi = 0; yi < normalized.length; yi += 1) {
+          for (let xi = 0; xi < normalized[yi].length; xi += 1) {
+            const south = Math.min(yEdges[yi], yEdges[yi + 1]);
+            const north = Math.max(yEdges[yi], yEdges[yi + 1]);
+            const west = Math.min(xEdges[xi], xEdges[xi + 1]);
+            const east = Math.max(xEdges[xi], xEdges[xi + 1]);
+            const baseColor = valueToColor(normalized[yi][xi], "timeline");
+            const entity = viewer.entities.add({
+              rectangle: {
+                coordinates: Cesium.Rectangle.fromDegrees(west, south, east, north),
+                material: baseColor.withAlpha(clamp01(config.opacity)),
+                outline: false,
+              },
+            });
+            entity._wbBaseColor = baseColor;
+            entities.push(entity);
+          }
+        }
+        appState.workbench.renderedLayers[layerId] = { entities };
+        applyLayerStyle(layerId);
+      }
+
+      function renderWorkbenchParamForm(schema) {
+        wbParamForm.innerHTML = "";
+        appState.workbench.paramInputs = {};
+        const properties = schema?.properties && typeof schema.properties === "object" ? schema.properties : {};
+        const entries = Object.entries(properties).filter(([key]) => !["scenario_path", "era5_path"].includes(key));
+        if (!entries.length) {
+          const empty = document.createElement("article");
+          empty.className = "card";
+          empty.innerHTML = "<p>Bu algorithm icin dynamic parametre yok.</p>";
+          wbParamForm.appendChild(empty);
+          return;
+        }
+
+        entries.forEach(([key, spec]) => {
+          const fieldType = spec?.type || "string";
+          const row = document.createElement("div");
+          row.className = "param-row";
+          const label = document.createElement("label");
+          label.textContent = spec?.title || key;
+          label.htmlFor = `wbParam_${key}`;
+          row.appendChild(label);
+
+          let input = null;
+          if (fieldType === "boolean") {
+            input = document.createElement("input");
+            input.type = "checkbox";
+            input.checked = Boolean(spec?.default ?? false);
+          } else if (fieldType === "integer" || fieldType === "number") {
+            input = document.createElement("input");
+            input.type = "number";
+            if (typeof spec?.minimum === "number") input.min = String(spec.minimum);
+            if (typeof spec?.maximum === "number") input.max = String(spec.maximum);
+            if (fieldType === "number") input.step = "0.01";
+            const defaultValue = spec?.default;
+            input.value =
+              defaultValue !== undefined
+                ? String(defaultValue)
+                : fieldType === "integer"
+                  ? String(Number(stepsInput.value) || 0)
+                  : "0";
+          } else if (fieldType === "object") {
+            input = document.createElement("textarea");
+            input.value = JSON.stringify(spec?.default ?? {}, null, 2);
+          } else {
+            input = document.createElement("input");
+            input.type = "text";
+            if (spec?.enum && Array.isArray(spec.enum)) {
+              const select = document.createElement("select");
+              spec.enum.forEach((entry) => {
+                const option = document.createElement("option");
+                option.value = String(entry);
+                option.textContent = String(entry);
+                select.appendChild(option);
+              });
+              if (spec.default !== undefined) {
+                select.value = String(spec.default);
+              }
+              input = select;
+            } else {
+              input.value = spec?.default !== undefined ? String(spec.default) : "";
+            }
+          }
+          input.id = `wbParam_${key}`;
+          row.appendChild(input);
+          wbParamForm.appendChild(row);
+          appState.workbench.paramInputs[key] = { type: fieldType, element: input };
+        });
+      }
+
+      function collectWorkbenchParamValues() {
+        const payload = {};
+        Object.entries(appState.workbench.paramInputs).forEach(([key, meta]) => {
+          const fieldType = meta.type;
+          const element = meta.element;
+          if (fieldType === "boolean") {
+            payload[key] = Boolean(element.checked);
+          } else if (fieldType === "integer") {
+            payload[key] = Number.parseInt(element.value || "0", 10);
+          } else if (fieldType === "number") {
+            payload[key] = Number.parseFloat(element.value || "0");
+          } else if (fieldType === "object") {
+            const raw = String(element.value || "").trim();
+            try {
+              payload[key] = raw ? JSON.parse(raw) : {};
+            } catch (error) {
+              throw new Error(`Param '${key}' gecersiz JSON: ${error.message}`);
+            }
+          } else {
+            payload[key] = String(element.value ?? "");
+          }
+        });
+        return payload;
+      }
+
+      function renderWorkbenchLayers(layers) {
+        wbLayersList.innerHTML = "";
+        const nextIds = new Set(
+          (Array.isArray(layers) ? layers : []).map((layer) =>
+            String(layer.id || `${layer.run_id || "run"}:${layer.field || "layer"}`)
+          )
+        );
+        Object.keys(appState.workbench.renderedLayers).forEach((layerId) => {
+          if (!nextIds.has(layerId)) {
+            clearRenderedLayer(layerId);
+          }
+        });
+        appState.workbench.layerConfigs = {};
+        if (!Array.isArray(layers) || !layers.length) {
+          const empty = document.createElement("article");
+          empty.className = "card";
+          empty.innerHTML = "<p>Layer yok.</p>";
+          wbLayersList.appendChild(empty);
+          return;
+        }
+        layers.forEach((layer) => {
+          const layerId = String(layer.id || `${layer.run_id || "run"}:${layer.field || "layer"}`);
+          const config = {
+            ...layer,
+            id: layerId,
+            visible: layer.visible !== false,
+            opacity: clamp01(layer.opacity ?? 0.8),
+          };
+          appState.workbench.layerConfigs[layerId] = config;
+
+          const card = document.createElement("article");
+          card.className = "card";
+          const sourcePath = String(layer.source_path || layer.index_path || "-");
+          const title = document.createElement("p");
+          title.innerHTML = `<strong>${config.name || config.id}</strong>`;
+          const meta = document.createElement("p");
+          meta.textContent = `kind: ${config.kind || "-"} | source: ${sourcePath}`;
+          card.appendChild(title);
+          card.appendChild(meta);
+
+          const controls = document.createElement("div");
+          controls.className = "layer-controls";
+          const visibleInput = document.createElement("input");
+          visibleInput.type = "checkbox";
+          visibleInput.checked = Boolean(config.visible);
+          const visibleLabel = document.createElement("span");
+          visibleLabel.textContent = "visible";
+          const opacityInput = document.createElement("input");
+          opacityInput.type = "range";
+          opacityInput.min = "0";
+          opacityInput.max = "1";
+          opacityInput.step = "0.05";
+          opacityInput.value = String(config.opacity);
+          const loadBtn = document.createElement("button");
+          loadBtn.className = "ghost";
+          loadBtn.textContent = config.kind === "volume3d" ? "Render" : "Inspect";
+          controls.appendChild(visibleInput);
+          controls.appendChild(visibleLabel);
+          controls.appendChild(opacityInput);
+          controls.appendChild(loadBtn);
+          card.appendChild(controls);
+
+          visibleInput.addEventListener("change", () => {
+            config.visible = visibleInput.checked;
+            applyLayerStyle(layerId);
+          });
+          opacityInput.addEventListener("input", () => {
+            config.opacity = clamp01(opacityInput.value);
+            applyLayerStyle(layerId);
+          });
+          loadBtn.addEventListener("click", async () => {
+            if (config.kind !== "volume3d") {
+              output.textContent = JSON.stringify({ layer: config }, null, 2);
+              return;
+            }
+            try {
+              await ensureVolumeLayerRendered(layerId);
+            } catch (error) {
+              wbLogOutput.textContent = `Layer render failed (${layerId}): ${error.message}`;
+            }
+          });
+
+          wbLayersList.appendChild(card);
+
+          if (config.kind === "volume3d" && config.visible) {
+            ensureVolumeLayerRendered(layerId).catch((error) => {
+              wbLogOutput.textContent = `Auto-render failed (${layerId}): ${error.message}`;
+            });
+          }
+        });
+      }
+
+      async function renderWorkbenchJobDetails(jobId) {
+        const outputsRoot = (wbOutputsRoot.value || "outputs").trim();
+        const job = await fetchGetJson(
+          `${API_ROOT}/workbench/jobs/${encodeURIComponent(jobId)}?outputs_root=${encodeURIComponent(outputsRoot)}`
+        );
+        const logs = await fetchGetJson(
+          `${API_ROOT}/workbench/jobs/${encodeURIComponent(jobId)}/logs?outputs_root=${encodeURIComponent(outputsRoot)}`
+        );
+
+        appState.workbench.selectedJobId = job.job_id;
+        wbLogOutput.textContent = logs.log || "No logs yet.";
+        renderWorkbenchLayers(job.result?.layers || []);
+        output.textContent = JSON.stringify(
+          {
+            mode: "workbench-job",
+            job_id: job.job_id,
+            status: job.status,
+            progress: job.progress,
+            message: job.message,
+            error: job.error,
+            result: job.result || null,
+          },
+          null,
+          2
+        );
+      }
+
+      function renderWorkbenchJobs(jobs) {
+        wbJobsList.innerHTML = "";
+        if (!Array.isArray(jobs) || !jobs.length) {
+          const empty = document.createElement("article");
+          empty.className = "card";
+          empty.innerHTML = "<p>Job yok.</p>";
+          wbJobsList.appendChild(empty);
+          return;
+        }
+        jobs.forEach((job) => {
+          const card = document.createElement("article");
+          card.className = "card";
+          const row = document.createElement("div");
+          row.className = "wb-list-row";
+          row.innerHTML = `
+            <div>
+              <p><strong>${job.job_id}</strong></p>
+              <p>${job.status} | ${Math.round(Number(job.progress || 0) * 100)}%</p>
+            </div>
+          `;
+          const inspectBtn = document.createElement("button");
+          inspectBtn.className = "ghost";
+          inspectBtn.textContent = "Incele";
+          inspectBtn.addEventListener("click", async () => {
+            try {
+              await renderWorkbenchJobDetails(job.job_id);
+            } catch (error) {
+              wbLogOutput.textContent = `Job detail failed: ${error.message}`;
+            }
+          });
+          row.appendChild(inspectBtn);
+          card.appendChild(row);
+          wbJobsList.appendChild(card);
+        });
+      }
+
+      function syncLegacyTwinInputs() {
+        appState.twinScenarioPath = (wbScenarioPath.value || appState.twinScenarioPath).trim();
+        appState.twinEra5Path = (wbEra5Path.value || appState.twinEra5Path).trim();
+        appState.twinOutputsRoot = (wbOutputsRoot.value || appState.twinOutputsRoot).trim();
+      }
+
+      function buildWorkbenchJobPayload() {
+        syncLegacyTwinInputs();
+        const selectedAlgorithm = wbAlgorithmSelect.value || "twin.volume3d.run";
+        const formParams = collectWorkbenchParamValues();
+        const steps = Number(formParams.steps ?? stepsInput.value);
+        const params = {
+          ...formParams,
+          scenario_path: appState.twinScenarioPath,
+          era5_path: appState.twinEra5Path,
+          seed: Number(formParams.seed ?? 42),
+          steps,
+          volume: {
+            ...(typeof formParams.volume === "object" && formParams.volume ? formParams.volume : {}),
+            steps,
+            zarr_version: 3,
+            append_supported: true,
+          },
+        };
+        return {
+          algorithm_id: selectedAlgorithm,
+          params,
+          compute_profile: wbProfileSelect.value || "balanced",
+          outputs_root: appState.twinOutputsRoot,
+          ...(appState.roi ? { roi: appState.roi } : {}),
+        };
+      }
+
+      async function refreshWorkbenchJobs() {
+        syncLegacyTwinInputs();
+        const outputsRoot = appState.twinOutputsRoot || "outputs";
+        const jobs = await fetchGetJson(
+          `${API_ROOT}/workbench/jobs?outputs_root=${encodeURIComponent(outputsRoot)}`
+        );
+        renderWorkbenchJobs(jobs);
+
+        const running = jobs.some((job) => job.status === "queued" || job.status === "running");
+        if (running && !appState.workbench.pollTimer) {
+          appState.workbench.pollTimer = window.setInterval(async () => {
+            try {
+              await refreshWorkbenchJobs();
+              if (appState.workbench.selectedJobId) {
+                await renderWorkbenchJobDetails(appState.workbench.selectedJobId);
+              }
+            } catch (error) {
+              wbLogOutput.textContent = `Polling failed: ${error.message}`;
+            }
+          }, 1500);
+        } else if (!running && appState.workbench.pollTimer) {
+          window.clearInterval(appState.workbench.pollTimer);
+          appState.workbench.pollTimer = null;
+        }
+      }
+
+      async function loadWorkbenchSchema() {
+        const algorithmId = wbAlgorithmSelect.value;
+        if (!algorithmId) {
+          throw new Error("Algorithm secilmedi.");
+        }
+        const payload = await fetchGetJson(
+          `${API_ROOT}/workbench/algorithms/${encodeURIComponent(algorithmId)}/schema`
+        );
+        appState.workbench.selectedAlgorithm = algorithmId;
+        appState.workbench.schema = payload.schema;
+        wbSchemaPreview.textContent = JSON.stringify(payload.schema, null, 2);
+        renderWorkbenchParamForm(payload.schema);
+      }
+
+      async function loadWorkbenchAlgorithms() {
+        const algorithms = await fetchGetJson(`${API_ROOT}/workbench/algorithms`);
+        wbAlgorithmSelect.innerHTML = "";
+        algorithms.forEach((algo) => {
+          const option = document.createElement("option");
+          option.value = algo.id;
+          option.textContent = `${algo.name} (${algo.id})`;
+          wbAlgorithmSelect.appendChild(option);
+        });
+        if (algorithms.length) {
+          appState.workbench.selectedAlgorithm = algorithms[0].id;
+          wbAlgorithmSelect.value = algorithms[0].id;
+          await loadWorkbenchSchema();
+        }
+      }
+
+      async function queueWorkbenchJob() {
+        const payload = buildWorkbenchJobPayload();
+        const created = await fetchJson(`${API_ROOT}/workbench/jobs`, payload);
+        appState.workbench.selectedJobId = created.job_id;
+        await refreshWorkbenchJobs();
+        await renderWorkbenchJobDetails(created.job_id);
       }
 
       document.getElementById("runTimelineBtn").addEventListener("click", async () => {
@@ -580,6 +1337,56 @@
         }
       });
 
+      runVolumeBtn.addEventListener("click", async () => {
+        try {
+          await queueWorkbenchJob();
+        } catch (error) {
+          output.textContent = `Workbench volume run failed: ${error.message}`;
+        }
+      });
+
+      wbAlgorithmSelect.addEventListener("change", async () => {
+        try {
+          await loadWorkbenchSchema();
+        } catch (error) {
+          wbSchemaPreview.textContent = `Schema load failed: ${error.message}`;
+        }
+      });
+
+      wbLoadSchemaBtn.addEventListener("click", async () => {
+        try {
+          await loadWorkbenchSchema();
+        } catch (error) {
+          wbSchemaPreview.textContent = `Schema load failed: ${error.message}`;
+        }
+      });
+
+      wbQueueJobBtn.addEventListener("click", async () => {
+        try {
+          await queueWorkbenchJob();
+        } catch (error) {
+          output.textContent = `Workbench queue failed: ${error.message}`;
+        }
+      });
+
+      wbRefreshJobsBtn.addEventListener("click", async () => {
+        try {
+          await refreshWorkbenchJobs();
+          if (appState.workbench.selectedJobId) {
+            await renderWorkbenchJobDetails(appState.workbench.selectedJobId);
+          }
+        } catch (error) {
+          wbLogOutput.textContent = `Jobs refresh failed: ${error.message}`;
+        }
+      });
+
+      window.addEventListener("beforeunload", () => {
+        if (appState.workbench.pollTimer) {
+          window.clearInterval(appState.workbench.pollTimer);
+          appState.workbench.pollTimer = null;
+        }
+      });
+
       document.getElementById("playBtn").addEventListener("click", () => {
         if (!appState.frames.length) return;
         if (appState.playing) {
@@ -598,7 +1405,23 @@
         }, 700);
       });
 
+      roiDrawBtn.addEventListener("click", () => {
+        startRoiDrawMode();
+      });
+      roiClearBtn.addEventListener("click", () => {
+        clearRoiSelection();
+      });
+
       initializeGrid();
+      updateRoiLabel();
+      wbScenarioPath.value = appState.twinScenarioPath;
+      wbEra5Path.value = appState.twinEra5Path;
+      wbOutputsRoot.value = appState.twinOutputsRoot;
+      loadWorkbenchAlgorithms()
+        .then(() => refreshWorkbenchJobs())
+        .catch((error) => {
+          wbSchemaPreview.textContent = `Workbench init failed: ${error.message}`;
+        });
       const idleFrame = synthesizeLayersFromPoints(
         [
           {

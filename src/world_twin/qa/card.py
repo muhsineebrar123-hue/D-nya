@@ -31,6 +31,7 @@ def build_qa_card(
     runtime_seconds: float,
     features_sha256: str,
     manifest_sha256: str,
+    volume_backend: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     violations = _invariant_violations(result)
     return {
@@ -64,6 +65,14 @@ def build_qa_card(
                 "pass": None,
                 "errors": [],
             },
+            "volume_backend": volume_backend
+            or {
+                "status": "not_run",
+                "pass": None,
+                "store": None,
+                "zarr_version": None,
+                "append_supported": None,
+            },
         },
         "data_quality": {
             "features": {
@@ -78,4 +87,3 @@ def build_qa_card(
             },
         },
     }
-

@@ -5,15 +5,21 @@ from pathlib import Path
 import numpy as np
 
 from world_twin.models.state import (
+    AdaptiveRiskRequest,
+    AdaptiveRiskResult,
     CompareRequest,
     CompareResult,
     CounterfactualRequest,
     CounterfactualResult,
     DataGapRecommendation,
     DataGapResult,
+    Intervention,
+    MigrationImpactSummary,
     ScenarioRequest,
     ScenarioResult,
     ScenarioTimelineResult,
+    SpeciesEmergenceSignal,
+    SpeciesIntroductionImpact,
     TimelinePoint,
 )
 from world_twin.simulation.components import CompareScorer, StateInitializer, compile_timeline, score, step
@@ -196,4 +202,160 @@ class SimulationEngine:
             scenario_id=request.scenario_id,
             uncertainty_score=float(uncertainty),
             recommendations=recommendations,
+        )
+
+    @staticmethod
+    def _clamp01(value: float) -> float:
+        return max(0.0, min(1.0, float(value)))
+
+    def assess_adaptive_risk(self, request: AdaptiveRiskRequest) -> AdaptiveRiskResult:
+        baseline = self.run(request.scenario)
+        region_id = (request.region_id or "global").strip() or "global"
+        candidate_species = (request.candidate_species or "candidate_species").strip() or "candidate_species"
+
+        intro_scenario = request.scenario.model_copy(deep=True)
+        intro_duration = max(1, min(request.scenario.steps, max(2, request.scenario.steps // 3)))
+        intro_scenario.interventions.append(
+            Intervention(
+                type="introduce_species",
+                intensity=float(request.introduction_intensity),
+                start_step=0,
+                duration_steps=intro_duration,
+                side_effect_factor=0.2,
+                cost_factor=1.1,
+            )
+        )
+        intro_result = self.run(intro_scenario)
+
+        delta_habitat = float(intro_result.mean_habitat - baseline.mean_habitat)
+        delta_biodiversity = float(intro_result.mean_biodiversity - baseline.mean_biodiversity)
+        delta_human_pressure = float(intro_result.mean_human_pressure - baseline.mean_human_pressure)
+        delta_uncertainty = float(intro_result.mean_uncertainty - baseline.mean_uncertainty)
+        base_cost_norm = baseline.total_intervention_cost / (1.0 + baseline.total_intervention_cost)
+        intro_cost_norm = intro_result.total_intervention_cost / (1.0 + intro_result.total_intervention_cost)
+        cost_penalty_delta = float(intro_cost_norm - base_cost_norm)
+
+        net_ecological_score_delta = float(
+            (0.35 * delta_habitat)
+            + (0.35 * delta_biodiversity)
+            - (0.2 * delta_human_pressure)
+            - (0.1 * delta_uncertainty)
+            - (0.1 * cost_penalty_delta)
+        )
+        if net_ecological_score_delta >= 0.03 and delta_uncertainty <= 0.02:
+            intro_risk_level = "low"
+            intro_recommendation = "Proceed in phased rollout and monitor biodiversity/pressure deltas weekly."
+        elif net_ecological_score_delta >= -0.02:
+            intro_risk_level = "moderate"
+            intro_recommendation = "Run pilot in limited cells and add uncertainty-focused field verification."
+        else:
+            intro_risk_level = "high"
+            intro_recommendation = "Do not scale introduction yet; prioritize containment and data acquisition."
+
+        emergence_score = self._clamp01(
+            (0.4 * baseline.mean_habitat)
+            + (0.35 * baseline.mean_biodiversity)
+            + (0.2 * (1.0 - baseline.mean_human_pressure))
+            - (0.25 * baseline.mean_uncertainty)
+            + (0.1 * float(request.introduction_intensity))
+        )
+        if emergence_score < 0.35:
+            emergence_label = "unlikely"
+            emergence_rationale = "Environmental suitability and uncertainty profile do not support emergence."
+        elif emergence_score < 0.65:
+            emergence_label = "watch"
+            emergence_rationale = "Emergence is plausible; maintain watchlist and targeted sampling."
+        else:
+            emergence_label = "probable"
+            emergence_rationale = "Conditions are favorable for emergence; activate proactive classification pipeline."
+
+        migration_scenario = request.scenario.model_copy(deep=True)
+        sea_factor = self._clamp01(float(request.sea_level_rise_m) / 2.0)
+        migration_intensity = self._clamp01(float(request.migration_push_intensity) + (0.25 * sea_factor))
+        climate_intensity = self._clamp01(0.2 + (0.4 * sea_factor))
+        coastal_intensity = self._clamp01(0.15 + (0.5 * sea_factor))
+        migration_duration = max(1, min(request.scenario.steps, max(2, request.scenario.steps // 2)))
+        migration_scenario.interventions.extend(
+            [
+                Intervention(
+                    type="migration_push",
+                    intensity=migration_intensity,
+                    start_step=0,
+                    duration_steps=migration_duration,
+                    side_effect_factor=0.35,
+                    cost_factor=1.2,
+                ),
+                Intervention(
+                    type="climate_shock",
+                    intensity=climate_intensity,
+                    start_step=0,
+                    duration_steps=migration_duration,
+                    side_effect_factor=0.4,
+                    cost_factor=1.3,
+                ),
+                Intervention(
+                    type="coastal_salinity",
+                    intensity=coastal_intensity,
+                    start_step=0,
+                    duration_steps=migration_duration,
+                    side_effect_factor=0.45,
+                    cost_factor=1.25,
+                ),
+            ]
+        )
+        migration_result = self.run(migration_scenario)
+        migration_pressure_score = self._clamp01(
+            (0.55 * migration_result.mean_human_pressure)
+            + (0.25 * migration_result.mean_uncertainty)
+            + (0.2 * max(0.0, migration_result.mean_human_pressure - baseline.mean_human_pressure))
+        )
+        displaced_population_index = self._clamp01(migration_pressure_score * (0.45 + (0.55 * sea_factor)))
+        receiving_region_stress_index = self._clamp01(
+            (0.6 * displaced_population_index) + (0.4 * migration_result.mean_human_pressure)
+        )
+        if receiving_region_stress_index < 0.35:
+            migration_risk_level = "low"
+            migration_rationale = "Migration pressure remains manageable under current adaptation capacity."
+        elif receiving_region_stress_index < 0.65:
+            migration_risk_level = "moderate"
+            migration_rationale = "Prepare contingency housing/infrastructure and monitor displacement corridors."
+        else:
+            migration_risk_level = "high"
+            migration_rationale = (
+                "High displacement stress likely; prioritize urgent adaptation "
+                "and relocation planning."
+            )
+
+        return AdaptiveRiskResult(
+            scenario_id=request.scenario.scenario_id,
+            species_introduction=SpeciesIntroductionImpact(
+                region_id=region_id,
+                candidate_species=candidate_species,
+                net_ecological_score_delta=net_ecological_score_delta,
+                delta_habitat=delta_habitat,
+                delta_biodiversity=delta_biodiversity,
+                delta_human_pressure=delta_human_pressure,
+                delta_uncertainty=delta_uncertainty,
+                risk_level=intro_risk_level,
+                recommendation=intro_recommendation,
+            ),
+            species_emergence=SpeciesEmergenceSignal(
+                region_id=region_id,
+                emergence_score=emergence_score,
+                class_label=emergence_label,
+                rationale=emergence_rationale,
+            ),
+            migration_impact=MigrationImpactSummary(
+                region_id=region_id,
+                migration_pressure_score=migration_pressure_score,
+                displaced_population_index=displaced_population_index,
+                receiving_region_stress_index=receiving_region_stress_index,
+                risk_level=migration_risk_level,
+                rationale=migration_rationale,
+            ),
+            notes=[
+                "Adaptive-risk result is a policy-screening proxy, not a full agent-based forecast.",
+                "Use emergence class and migration stress together before irreversible interventions.",
+                "Calibrate thresholds with observed regional data for operational deployment.",
+            ],
         )

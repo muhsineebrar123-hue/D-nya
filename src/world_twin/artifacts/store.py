@@ -10,6 +10,8 @@ from pathlib import Path
 class ArtifactPaths:
     root: str
     features_json: str
+    fields_zarr: str
+    fields_index_json: str
     qa_json: str
     manifest_json: str
     checksums_json: str
@@ -25,6 +27,8 @@ class ArtifactStore:
         return ArtifactPaths(
             root=root,
             features_json=os.path.join(root, "features.json"),
+            fields_zarr=os.path.join(root, "fields.zarr"),
+            fields_index_json=os.path.join(root, "fields_index.json"),
             qa_json=os.path.join(root, "qa.json"),
             manifest_json=os.path.join(root, "manifest.json"),
             checksums_json=os.path.join(root, "checksums.json"),
@@ -34,6 +38,12 @@ class ArtifactStore:
     def ensure_dirs(self, paths: ArtifactPaths) -> None:
         Path(paths.root).mkdir(parents=True, exist_ok=True)
         Path(paths.run_log).parent.mkdir(parents=True, exist_ok=True)
+
+    def volume_store_path(self, run_id: str) -> Path:
+        return Path(self.run_paths(run_id).fields_zarr)
+
+    def volume_index_path(self, run_id: str) -> Path:
+        return Path(self.run_paths(run_id).fields_index_json)
 
     def atomic_write_text(self, path: str, text: str) -> None:
         target = Path(path)

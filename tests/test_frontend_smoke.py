@@ -34,9 +34,15 @@ def test_frontend_html_has_expected_controls_and_endpoints() -> None:
         'id="runTimelineBtn"',
         'id="runCompareBtn"',
         'id="runDataGapBtn"',
+        'id="runVolumeBtn"',
         'id="frameInput"',
         'id="playBtn"',
         'id="output"',
+        'id="wbAlgorithmSelect"',
+        'id="wbQueueJobBtn"',
+        'id="wbJobsList"',
+        'id="wbLayersList"',
+        'id="wbParamForm"',
     ]
     for token in required_ids:
         assert token in html
@@ -45,6 +51,8 @@ def test_frontend_html_has_expected_controls_and_endpoints() -> None:
         "/simulate/timeline",
         "/simulate/compare",
         "/simulate/data-gaps",
+        "/workbench/algorithms",
+        "/workbench/jobs",
     ]
     for endpoint in required_endpoints:
         assert endpoint in html

@@ -1,0 +1,13 @@
+{
+  "scenario": {
+    "scenario_id": "adaptive-risk-example",
+    "seed": 42,
+    "steps": 12,
+    "interventions": []
+  },
+  "region_id": "coastal-delta",
+  "candidate_species": "species-alpha",
+  "introduction_intensity": 0.4,
+  "migration_push_intensity": 0.55,
+  "sea_level_rise_m": 1.0
+}
