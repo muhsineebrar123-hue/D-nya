@@ -1,0 +1,35 @@
+name: hourly-snapshot
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build snapshot bundle
+        run: |
+          mkdir -p snapshot
+          echo "timestamp_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > snapshot/meta.txt
+          echo "repository=${GITHUB_REPOSITORY}" >> snapshot/meta.txt
+          echo "ref=${GITHUB_REF}" >> snapshot/meta.txt
+          echo "sha=${GITHUB_SHA}" >> snapshot/meta.txt
+          git log -1 --pretty=fuller > snapshot/last_commit.txt
+          git archive --format=tar.gz -o "snapshot/repo_${GITHUB_SHA}.tar.gz" HEAD
+
+      - name: Upload snapshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hourly-snapshot-${{ github.run_number }}
+          path: snapshot
+          retention-days: 14
+          if-no-files-found: error
+

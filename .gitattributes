@@ -1,0 +1,3 @@
+# Reduce append-append conflicts for mandatory session logging.
+PROJECT_NOTES.md merge=union
+
