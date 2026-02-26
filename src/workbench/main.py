@@ -87,6 +87,14 @@ CLOUD_SPEED_DEFAULT = 1.0
 CLOUD_INTENSITY_MIN = 0.25
 CLOUD_INTENSITY_MAX = 2.0
 CLOUD_INTENSITY_DEFAULT = 1.0
+DAY_NIGHT_ENABLED_DEFAULT = True
+DAY_NIGHT_NIGHT_FLOOR = 0.20
+DAY_NIGHT_TWILIGHT_WIDTH = 0.18
+DAY_NIGHT_SUN_LON_DEG = -20.0
+DAY_NIGHT_SUN_LAT_DEG = 14.0
+COASTLINE_ENABLED_DEFAULT = True
+COASTLINE_RADIUS = 1.006
+COASTLINE_MAX_RING_POINTS = 220
 
 
 class BioTwinWorkbench(QMainWindow):
@@ -102,10 +110,14 @@ class BioTwinWorkbench(QMainWindow):
         self.earth_style_combo: QComboBox | None = None
         self.earth_rotate_checkbox: QCheckBox | None = None
         self.earth_cloud_checkbox: QCheckBox | None = None
+        self.earth_day_night_checkbox: QCheckBox | None = None
+        self.earth_coastline_checkbox: QCheckBox | None = None
         self.cloud_speed_spinbox: QDoubleSpinBox | None = None
         self.cloud_intensity_spinbox: QDoubleSpinBox | None = None
         self.earth_rotate_enabled = True
         self.earth_clouds_enabled = True
+        self.earth_day_night_enabled = DAY_NIGHT_ENABLED_DEFAULT
+        self.earth_coastline_enabled = COASTLINE_ENABLED_DEFAULT
         self.cloud_speed_multiplier = CLOUD_SPEED_DEFAULT
         self.cloud_intensity_multiplier = CLOUD_INTENSITY_DEFAULT
         self.earth_cloud_phase = 0.0
@@ -113,6 +125,9 @@ class BioTwinWorkbench(QMainWindow):
         self.atmosphere_actor: Any | None = None
         self.cloud_actor: Any | None = None
         self.cloud_mesh: pv.PolyData | None = None
+        self.coastline_actor: Any | None = None
+        self.coastline_mesh_cache: pv.PolyData | None = None
+        self.coastline_mesh_source_label: str = ""
 
         self.plotter = QtInteractor(self)
         self.setCentralWidget(self.plotter)
@@ -254,9 +269,12 @@ class BioTwinWorkbench(QMainWindow):
     def _render_earth_base(self, *, reset_camera: bool) -> None:
         sphere = pv.Sphere(radius=1.0, theta_resolution=96, phi_resolution=96)
         if self.earth_surface_style == EARTH_STYLE_DATA_DRIVEN:
-            sphere.point_data["surface_rgb"] = self._build_data_driven_earth_surface_rgb(sphere)
+            surface_rgb = self._build_data_driven_earth_surface_rgb(sphere)
         else:
-            sphere.point_data["surface_rgb"] = self._build_stylized_earth_surface_rgb(sphere)
+            surface_rgb = self._build_stylized_earth_surface_rgb(sphere)
+        if self.earth_day_night_enabled:
+            surface_rgb = self._apply_day_night_shading(base_rgb=surface_rgb, sphere=sphere)
+        sphere.point_data["surface_rgb"] = surface_rgb
 
         self.base_earth_actor = self.plotter.add_mesh(
             sphere,
@@ -298,7 +316,23 @@ class BioTwinWorkbench(QMainWindow):
             show_scalar_bar=False,
             name="cloud_shell",
         )
+
+        coastline_mesh = self._build_coastline_mesh()
+        if coastline_mesh is not None:
+            self.coastline_actor = self.plotter.add_mesh(
+                coastline_mesh,
+                color="#f3efd7",
+                line_width=1.1,
+                opacity=0.72,
+                lighting=False,
+                show_scalar_bar=False,
+                name="coastline_overlay",
+            )
+        else:
+            self.coastline_actor = None
+
         self._apply_cloud_visibility()
+        self._apply_coastline_visibility()
         self._sync_earth_animation_timer()
         if reset_camera:
             self.plotter.reset_camera()
@@ -357,10 +391,101 @@ class BioTwinWorkbench(QMainWindow):
         if render:
             self.plotter.render()
 
+    @staticmethod
+    def _apply_day_night_shading(*, base_rgb: np.ndarray, sphere: pv.PolyData) -> np.ndarray:
+        points = np.asarray(sphere.points, dtype=np.float64)
+        if points.size == 0:
+            return base_rgb
+
+        lengths = np.linalg.norm(points, axis=1)
+        safe_lengths = np.where(lengths <= 1e-9, 1.0, lengths)
+        unit = points / safe_lengths[:, np.newaxis]
+
+        sun_lon = np.deg2rad(DAY_NIGHT_SUN_LON_DEG)
+        sun_lat = np.deg2rad(DAY_NIGHT_SUN_LAT_DEG)
+        sun_dir = np.array(
+            [
+                np.cos(sun_lat) * np.cos(sun_lon),
+                np.cos(sun_lat) * np.sin(sun_lon),
+                np.sin(sun_lat),
+            ],
+            dtype=np.float64,
+        )
+        sun_dir /= np.linalg.norm(sun_dir)
+
+        incidence = unit @ sun_dir
+        twilight = np.clip((incidence + DAY_NIGHT_TWILIGHT_WIDTH) / (2.0 * DAY_NIGHT_TWILIGHT_WIDTH), 0.0, 1.0)
+        lit_strength = DAY_NIGHT_NIGHT_FLOOR + ((1.0 - DAY_NIGHT_NIGHT_FLOOR) * twilight)
+
+        base = np.asarray(base_rgb, dtype=np.float64)
+        night_tint = np.array([10.0, 18.0, 34.0], dtype=np.float64)
+        shaded = (base * lit_strength[:, np.newaxis]) + ((1.0 - lit_strength)[:, np.newaxis] * night_tint)
+        return np.clip(np.rint(shaded), 0.0, 255.0).astype(np.uint8)
+
+    def _build_coastline_mesh(self) -> pv.PolyData | None:
+        polygons = self._load_landmask_polygons()
+        if not polygons:
+            return None
+        if self.coastline_mesh_cache is not None and self.coastline_mesh_source_label == self.landmask_source_label:
+            return self.coastline_mesh_cache
+
+        points_list: list[tuple[float, float, float]] = []
+        lines_data: list[int] = []
+        offset = 0
+        for ring in polygons:
+            sampled = self._decimate_ring(ring)
+            if len(sampled) < 3:
+                continue
+            xyz = self._ring_to_xyz(sampled, radius=COASTLINE_RADIUS)
+            if xyz.shape[0] < 3:
+                continue
+            points_list.extend((float(p[0]), float(p[1]), float(p[2])) for p in xyz)
+            count = int(xyz.shape[0])
+            lines_data.append(count)
+            lines_data.extend(range(offset, offset + count))
+            offset += count
+
+        if not points_list or not lines_data:
+            self.coastline_mesh_cache = None
+            self.coastline_mesh_source_label = self.landmask_source_label
+            return None
+
+        mesh = pv.PolyData(np.asarray(points_list, dtype=np.float64))
+        mesh.lines = np.asarray(lines_data, dtype=np.int64)
+        self.coastline_mesh_cache = mesh
+        self.coastline_mesh_source_label = self.landmask_source_label
+        return self.coastline_mesh_cache
+
+    @staticmethod
+    def _decimate_ring(ring: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        if len(ring) <= COASTLINE_MAX_RING_POINTS:
+            return ring
+        stride = max(1, len(ring) // COASTLINE_MAX_RING_POINTS)
+        sampled = ring[::stride]
+        if sampled and sampled[0] != sampled[-1]:
+            sampled.append(sampled[0])
+        return sampled
+
+    @staticmethod
+    def _ring_to_xyz(ring: list[tuple[float, float]], *, radius: float) -> np.ndarray:
+        lon_lat = np.asarray(ring, dtype=np.float64)
+        lon_rad = np.radians(lon_lat[:, 0])
+        lat_rad = np.radians(lon_lat[:, 1])
+        cos_lat = np.cos(lat_rad)
+        x = radius * cos_lat * np.cos(lon_rad)
+        y = radius * cos_lat * np.sin(lon_rad)
+        z = radius * np.sin(lat_rad)
+        return np.column_stack((x, y, z))
+
     def _apply_cloud_visibility(self) -> None:
         if self.cloud_actor is None:
             return
         self.cloud_actor.SetVisibility(1 if self.earth_clouds_enabled else 0)
+
+    def _apply_coastline_visibility(self) -> None:
+        if self.coastline_actor is None:
+            return
+        self.coastline_actor.SetVisibility(1 if self.earth_coastline_enabled else 0)
 
     def _sync_earth_animation_timer(self) -> None:
         timer = getattr(self, "earth_animation_timer", None)
@@ -376,7 +501,7 @@ class BioTwinWorkbench(QMainWindow):
     def _tick_earth_animation(self) -> None:
         updated = False
         if self.earth_rotate_enabled:
-            for actor in (self.base_earth_actor, self.atmosphere_actor, self.cloud_actor):
+            for actor in (self.base_earth_actor, self.atmosphere_actor, self.cloud_actor, self.coastline_actor):
                 if actor is None:
                     continue
                 actor.RotateZ(EARTH_ROTATION_STEP_DEG)
@@ -625,6 +750,19 @@ class BioTwinWorkbench(QMainWindow):
         state = "ON" if checked else "OFF"
         self.statusBar().showMessage(f"Cloud layer {state}.")
 
+    def _on_day_night_toggled(self, checked: bool) -> None:
+        self.earth_day_night_enabled = bool(checked)
+        self._render_earth_base(reset_camera=False)
+        state = "ON" if checked else "OFF"
+        self.statusBar().showMessage(f"Day/Night shading {state}.")
+
+    def _on_coastline_toggled(self, checked: bool) -> None:
+        self.earth_coastline_enabled = bool(checked)
+        self._apply_coastline_visibility()
+        self.plotter.render()
+        state = "ON" if checked else "OFF"
+        self.statusBar().showMessage(f"Coastline overlay {state}.")
+
     def _on_cloud_speed_changed(self, value: float) -> None:
         self.cloud_speed_multiplier = max(CLOUD_SPEED_MIN, min(CLOUD_SPEED_MAX, float(value)))
         self._sync_earth_animation_timer()
@@ -683,6 +821,14 @@ class BioTwinWorkbench(QMainWindow):
         self.earth_cloud_checkbox.setChecked(self.earth_clouds_enabled)
         self.earth_cloud_checkbox.toggled.connect(self._on_earth_clouds_toggled)
         toolbar.addWidget(self.earth_cloud_checkbox)
+        self.earth_day_night_checkbox = QCheckBox("Day/Night")
+        self.earth_day_night_checkbox.setChecked(self.earth_day_night_enabled)
+        self.earth_day_night_checkbox.toggled.connect(self._on_day_night_toggled)
+        toolbar.addWidget(self.earth_day_night_checkbox)
+        self.earth_coastline_checkbox = QCheckBox("Coastlines")
+        self.earth_coastline_checkbox.setChecked(self.earth_coastline_enabled)
+        self.earth_coastline_checkbox.toggled.connect(self._on_coastline_toggled)
+        toolbar.addWidget(self.earth_coastline_checkbox)
         toolbar.addWidget(QLabel("Cloud Speed"))
         self.cloud_speed_spinbox = QDoubleSpinBox()
         self.cloud_speed_spinbox.setDecimals(2)

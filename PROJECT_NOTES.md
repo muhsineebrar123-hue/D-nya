@@ -4032,3 +4032,27 @@ Next suggested step:
   - .venv/Scripts/python.exe -m pytest -q -> 85 passed, 1 skipped.
 - Next suggested step:
   - Add optional day/night lighting and a coastline-highlight overlay toggle to improve geographic readability during demos.
+### 2026-02-26 (Major visual progression: day/night shading + coastline overlay controls)
+- Date:
+  - 2026-02-26
+- What changed:
+  - Extended Workbench Earth rendering in src/workbench/main.py with optional day/night shading layer.
+  - Added optional coastline overlay rendering derived from landmask polygons.
+  - Added new toolbar toggles:
+    - Day/Night
+    - Coastlines
+  - Coastline rendering uses decimated rings and caches mesh per active landmask source for responsiveness.
+  - Earth animation rotation now includes coastline actor so overlay remains aligned during auto-rotate.
+  - Updated README Workbench section for the new controls.
+- Why it changed:
+  - User approved the next major realism step to make Earth presentation closer to a recognizable planet demo with clearer geography and lighting cues.
+- Which files were touched:
+  - src/workbench/main.py
+  - README.md
+  - PROJECT_NOTES.md
+- Validation:
+  - .venv/Scripts/python.exe -m ruff check src/workbench/main.py README.md -> passed.
+  - .venv/Scripts/python.exe -m pytest -q tests/test_workbench_algorithms.py tests/test_workbench_job_lifecycle.py tests/test_api.py -> 16 passed.
+  - .venv/Scripts/python.exe -m pytest -q -> 85 passed, 1 skipped.
+- Next suggested step:
+  - Add optional cloud-shadow projection and an atmosphere thickness slider to improve depth perception in demo mode.

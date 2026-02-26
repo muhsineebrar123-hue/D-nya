@@ -326,6 +326,8 @@ Desktop Workbench (PySide6 + PyVista):
 - Toolbar'da `Auto Rotate` secimi acikken dunya kabugu surekli doner; kapatilarak sabitlenebilir.
 - Toolbar'da `Clouds` secimi ile atmosfer ustundeki dinamik bulut katmani acilip kapatilabilir.
 - Toolbar'da `Cloud Speed` ve `Cloud Intensity` kontrolleri ile bulut hareket hizi ve yogunlugu demo sirasinda ayarlanabilir.
+- Toolbar'da `Day/Night` secimi ile globe uzerinde terminator bandi (gece-gunduz golgelendirme) acilip kapatilabilir.
+- Toolbar'da `Coastlines` secimi ile kara siniri cizgileri overlay olarak acilip kapatilabilir.
 - Yuksek cozumlu kara maskesi Natural Earth 50m `land` GeoJSON kaynagindan derive edilmistir.
 - Layer Tree'de volume katmani secildiginde Properties panelinde Layer Inspector acilir.
 - Layer Inspector: `t`/`z` dilimi, `opacity`, `palette`, `Play Timeline/Pause Playback`, `Playback Speed`, `Prefetch adjacent t slices`, `Prefetch Radius`, `Reset Cache` ve `Reload Slice` kontrollerini sunar.
