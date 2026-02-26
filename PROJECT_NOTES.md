@@ -4004,3 +4004,31 @@ Next suggested step:
   - .venv/Scripts/python.exe -m pytest -q tests/test_workbench_algorithms.py tests/test_workbench_job_lifecycle.py -> 9 passed.
 - Next suggested step:
   - Replace coarse landmask with higher-fidelity coastline data and add optional cloud speed/intensity sliders for demo-ready realism tuning.
+### 2026-02-26 (Major visual progression: Natural Earth landmask + cloud speed/intensity controls)
+- Date:
+  - 2026-02-26
+- What changed:
+  - Added higher-fidelity world landmask dataset file:
+    - examples/world_landmask_natural_earth_50m.geojson
+  - Updated Workbench earth rendering in src/workbench/main.py:
+    - Data-driven mode now prefers Natural Earth 50m landmask and falls back to coarse mask.
+    - Added polygon bounding-box prefilter cache to speed point-in-polygon land classification.
+    - Added toolbar controls for cloud tuning:
+      - Cloud Speed
+      - Cloud Intensity
+    - Bound cloud animation phase and opacity generation to new controls.
+    - Added safe timer behavior so cloud animation can pause when speed is zero.
+  - Updated README Workbench section for new dataset/fallback and cloud controls.
+- Why it changed:
+  - User requested bigger visible progress toward realistic Earth look and asked to proceed with higher-fidelity coastlines plus cloud speed/intensity tuning.
+- Which files were touched:
+  - src/workbench/main.py
+  - examples/world_landmask_natural_earth_50m.geojson
+  - README.md
+  - PROJECT_NOTES.md
+- Validation:
+  - .venv/Scripts/python.exe -m ruff check src/workbench/main.py README.md -> passed.
+  - .venv/Scripts/python.exe -m pytest -q tests/test_workbench_algorithms.py tests/test_workbench_job_lifecycle.py tests/test_api.py -> 16 passed.
+  - .venv/Scripts/python.exe -m pytest -q -> 85 passed, 1 skipped.
+- Next suggested step:
+  - Add optional day/night lighting and a coastline-highlight overlay toggle to improve geographic readability during demos.

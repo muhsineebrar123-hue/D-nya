@@ -62,6 +62,9 @@ WORKBENCH_REQUIRED_PATH_DEFAULTS = {
 }
 WORKBENCH_PROCESSED_ROOT = REPO_ROOT / "data" / "processed"
 WORKBENCH_LANDMASK_GEOJSON_PATH = REPO_ROOT / "examples" / "world_landmask_coarse.geojson"
+WORKBENCH_LANDMASK_NATURAL_EARTH_50M_PATH = (
+    REPO_ROOT / "examples" / "world_landmask_natural_earth_50m.geojson"
+)
 EARTH_STYLE_STYLIZED = "stylized"
 EARTH_STYLE_DATA_DRIVEN = "data-driven"
 EARTH_STYLE_LABEL_TO_ID = {
@@ -77,6 +80,13 @@ EARTH_ROTATION_STEP_DEG = 0.18
 EARTH_CLOUD_PHASE_STEP = 0.05
 EARTH_CLOUD_RADIUS = 1.023
 EARTH_CLOUD_OPACITY_MAX = 0.42
+EARTH_CLOUD_OPACITY_CAP_MAX = EARTH_CLOUD_OPACITY_MAX * 1.8
+CLOUD_SPEED_MIN = 0.0
+CLOUD_SPEED_MAX = 4.0
+CLOUD_SPEED_DEFAULT = 1.0
+CLOUD_INTENSITY_MIN = 0.25
+CLOUD_INTENSITY_MAX = 2.0
+CLOUD_INTENSITY_DEFAULT = 1.0
 
 
 class BioTwinWorkbench(QMainWindow):
@@ -87,11 +97,17 @@ class BioTwinWorkbench(QMainWindow):
 
         self.earth_surface_style = EARTH_STYLE_STYLIZED
         self.landmask_polygons_cache: list[list[tuple[float, float]]] | None = None
+        self.landmask_polygon_bboxes_cache: list[tuple[float, float, float, float]] | None = None
+        self.landmask_source_label: str = "none"
         self.earth_style_combo: QComboBox | None = None
         self.earth_rotate_checkbox: QCheckBox | None = None
         self.earth_cloud_checkbox: QCheckBox | None = None
+        self.cloud_speed_spinbox: QDoubleSpinBox | None = None
+        self.cloud_intensity_spinbox: QDoubleSpinBox | None = None
         self.earth_rotate_enabled = True
         self.earth_clouds_enabled = True
+        self.cloud_speed_multiplier = CLOUD_SPEED_DEFAULT
+        self.cloud_intensity_multiplier = CLOUD_INTENSITY_DEFAULT
         self.earth_cloud_phase = 0.0
         self.base_earth_actor: Any | None = None
         self.atmosphere_actor: Any | None = None
@@ -262,14 +278,18 @@ class BioTwinWorkbench(QMainWindow):
         )
 
         cloud_shell = pv.Sphere(radius=EARTH_CLOUD_RADIUS, theta_resolution=96, phi_resolution=96)
-        cloud_alpha = self._build_cloud_alpha(cloud_shell, phase=self.earth_cloud_phase)
+        cloud_alpha = self._build_cloud_alpha(
+            cloud_shell,
+            phase=self.earth_cloud_phase,
+            intensity_scale=self.cloud_intensity_multiplier,
+        )
         cloud_shell.point_data["cloud_alpha"] = cloud_alpha
         self.cloud_mesh = cloud_shell
         self.cloud_actor = self.plotter.add_mesh(
             cloud_shell,
             scalars="cloud_alpha",
             cmap="Greys",
-            clim=[0.0, EARTH_CLOUD_OPACITY_MAX],
+            clim=[0.0, self._cloud_opacity_cap()],
             opacity=cloud_alpha,
             smooth_shading=True,
             ambient=0.95,
@@ -286,7 +306,7 @@ class BioTwinWorkbench(QMainWindow):
             self.plotter.render()
 
     @staticmethod
-    def _build_cloud_alpha(sphere: pv.PolyData, *, phase: float) -> np.ndarray:
+    def _build_cloud_alpha(sphere: pv.PolyData, *, phase: float, intensity_scale: float) -> np.ndarray:
         points = np.asarray(sphere.points, dtype=np.float64)
         if points.size == 0:
             return np.zeros((0,), dtype=np.float32)
@@ -303,12 +323,39 @@ class BioTwinWorkbench(QMainWindow):
         intensity = 0.46 + (0.22 * banding) + (0.17 * swirl) + (0.15 * eddy)
         mask = np.clip((intensity - 0.40) / 0.34, 0.0, 1.0)
         mask = np.power(mask, 1.8)
+        mask = np.clip(mask * max(0.0, float(intensity_scale)), 0.0, 1.0)
 
         polar_damping = 1.0 - (
             np.clip(np.abs(lat) - np.deg2rad(70.0), 0.0, np.deg2rad(20.0)) / np.deg2rad(20.0) * 0.25
         )
-        cloud_alpha = np.clip(mask * polar_damping * EARTH_CLOUD_OPACITY_MAX, 0.0, EARTH_CLOUD_OPACITY_MAX)
+        opacity_cap = EARTH_CLOUD_OPACITY_MAX * np.clip(0.5 + (0.5 * float(intensity_scale)), 0.2, 1.8)
+        cloud_alpha = np.clip(mask * polar_damping * opacity_cap, 0.0, opacity_cap)
         return cloud_alpha.astype(np.float32)
+
+    def _cloud_opacity_cap(self) -> float:
+        return float(
+            np.clip(
+                EARTH_CLOUD_OPACITY_MAX * (0.5 + (0.5 * self.cloud_intensity_multiplier)),
+                0.08,
+                EARTH_CLOUD_OPACITY_CAP_MAX,
+            )
+        )
+
+    def _refresh_cloud_alpha(self, *, render: bool) -> None:
+        if self.cloud_mesh is None:
+            return
+        cloud_alpha = self._build_cloud_alpha(
+            self.cloud_mesh,
+            phase=self.earth_cloud_phase,
+            intensity_scale=self.cloud_intensity_multiplier,
+        )
+        self.cloud_mesh.point_data["cloud_alpha"] = cloud_alpha
+        self.cloud_mesh.Modified()
+        if self.cloud_actor is not None:
+            mapper = self.cloud_actor.GetMapper()
+            mapper.SetScalarRange(0.0, self._cloud_opacity_cap())
+        if render:
+            self.plotter.render()
 
     def _apply_cloud_visibility(self) -> None:
         if self.cloud_actor is None:
@@ -319,7 +366,8 @@ class BioTwinWorkbench(QMainWindow):
         timer = getattr(self, "earth_animation_timer", None)
         if timer is None:
             return
-        should_run = bool(self.earth_rotate_enabled or self.earth_clouds_enabled)
+        cloud_motion_active = self.earth_clouds_enabled and (self.cloud_speed_multiplier > 0.0)
+        should_run = bool(self.earth_rotate_enabled or cloud_motion_active)
         if should_run and not timer.isActive():
             timer.start()
         if not should_run and timer.isActive():
@@ -334,11 +382,10 @@ class BioTwinWorkbench(QMainWindow):
                 actor.RotateZ(EARTH_ROTATION_STEP_DEG)
                 updated = True
 
-        if self.earth_clouds_enabled and self.cloud_mesh is not None:
-            self.earth_cloud_phase = (self.earth_cloud_phase + EARTH_CLOUD_PHASE_STEP) % (2.0 * np.pi)
-            cloud_alpha = self._build_cloud_alpha(self.cloud_mesh, phase=self.earth_cloud_phase)
-            self.cloud_mesh.point_data["cloud_alpha"] = cloud_alpha
-            self.cloud_mesh.Modified()
+        if self.earth_clouds_enabled and self.cloud_mesh is not None and self.cloud_speed_multiplier > 0.0:
+            step = EARTH_CLOUD_PHASE_STEP * self.cloud_speed_multiplier
+            self.earth_cloud_phase = (self.earth_cloud_phase + step) % (2.0 * np.pi)
+            self._refresh_cloud_alpha(render=False)
             updated = True
 
         if updated:
@@ -411,14 +458,21 @@ class BioTwinWorkbench(QMainWindow):
         polygons = self._load_landmask_polygons()
         if not polygons:
             return self._build_stylized_earth_surface_rgb(sphere)
+        bboxes = self.landmask_polygon_bboxes_cache or []
 
         land_mask = np.zeros(len(points), dtype=bool)
         for idx, (point_lon, point_lat) in enumerate(zip(lon_deg, lat_deg)):
-            if any(
-                self._point_in_polygon(float(point_lon), float(point_lat), polygon)
-                for polygon in polygons
-            ):
-                land_mask[idx] = True
+            point_lon_f = float(point_lon)
+            point_lat_f = float(point_lat)
+            for polygon, bbox in zip(polygons, bboxes):
+                min_lon, max_lon, min_lat, max_lat = bbox
+                if point_lon_f < min_lon or point_lon_f > max_lon:
+                    continue
+                if point_lat_f < min_lat or point_lat_f > max_lat:
+                    continue
+                if self._point_in_polygon(point_lon_f, point_lat_f, polygon):
+                    land_mask[idx] = True
+                    break
 
         ocean_deep = np.array([13.0, 44.0, 92.0], dtype=np.float64)
         ocean_shallow = np.array([48.0, 138.0, 191.0], dtype=np.float64)
@@ -450,42 +504,59 @@ class BioTwinWorkbench(QMainWindow):
         if self.landmask_polygons_cache is not None:
             return self.landmask_polygons_cache
 
-        if not WORKBENCH_LANDMASK_GEOJSON_PATH.exists():
-            self.landmask_polygons_cache = []
-            return self.landmask_polygons_cache
+        for candidate in (
+            WORKBENCH_LANDMASK_NATURAL_EARTH_50M_PATH,
+            WORKBENCH_LANDMASK_GEOJSON_PATH,
+        ):
+            if not candidate.exists():
+                continue
+            try:
+                with candidate.open("r", encoding="utf-8") as f:
+                    payload = json.load(f)
+            except Exception:  # noqa: BLE001
+                continue
 
-        try:
-            with WORKBENCH_LANDMASK_GEOJSON_PATH.open("r", encoding="utf-8") as f:
-                payload = json.load(f)
-        except Exception:  # noqa: BLE001
-            self.landmask_polygons_cache = []
-            return self.landmask_polygons_cache
-
-        polygons: list[list[tuple[float, float]]] = []
-        features = payload.get("features") if isinstance(payload, dict) else None
-        if isinstance(features, list):
-            for feature in features:
-                if not isinstance(feature, dict):
-                    continue
-                geometry = feature.get("geometry")
-                if not isinstance(geometry, dict):
-                    continue
-                geom_type = geometry.get("type")
-                coordinates = geometry.get("coordinates")
-                if geom_type == "Polygon" and isinstance(coordinates, list) and coordinates:
-                    ring = self._normalize_polygon_ring(coordinates[0])
-                    if ring is not None:
-                        polygons.append(ring)
-                elif geom_type == "MultiPolygon" and isinstance(coordinates, list):
-                    for polygon_coords in coordinates:
-                        if not isinstance(polygon_coords, list) or not polygon_coords:
-                            continue
-                        ring = self._normalize_polygon_ring(polygon_coords[0])
+            polygons: list[list[tuple[float, float]]] = []
+            bboxes: list[tuple[float, float, float, float]] = []
+            features = payload.get("features") if isinstance(payload, dict) else None
+            if isinstance(features, list):
+                for feature in features:
+                    if not isinstance(feature, dict):
+                        continue
+                    geometry = feature.get("geometry")
+                    if not isinstance(geometry, dict):
+                        continue
+                    geom_type = geometry.get("type")
+                    coordinates = geometry.get("coordinates")
+                    if geom_type == "Polygon" and isinstance(coordinates, list) and coordinates:
+                        ring = self._normalize_polygon_ring(coordinates[0])
                         if ring is not None:
                             polygons.append(ring)
+                            bboxes.append(self._polygon_bbox(ring))
+                    elif geom_type == "MultiPolygon" and isinstance(coordinates, list):
+                        for polygon_coords in coordinates:
+                            if not isinstance(polygon_coords, list) or not polygon_coords:
+                                continue
+                            ring = self._normalize_polygon_ring(polygon_coords[0])
+                            if ring is not None:
+                                polygons.append(ring)
+                                bboxes.append(self._polygon_bbox(ring))
+            if polygons:
+                self.landmask_polygons_cache = polygons
+                self.landmask_polygon_bboxes_cache = bboxes
+                self.landmask_source_label = candidate.name
+                return self.landmask_polygons_cache
 
-        self.landmask_polygons_cache = polygons
+        self.landmask_polygons_cache = []
+        self.landmask_polygon_bboxes_cache = []
+        self.landmask_source_label = "none"
         return self.landmask_polygons_cache
+
+    @staticmethod
+    def _polygon_bbox(ring: list[tuple[float, float]]) -> tuple[float, float, float, float]:
+        lons = [point[0] for point in ring]
+        lats = [point[1] for point in ring]
+        return (min(lons), max(lons), min(lats), max(lats))
 
     @staticmethod
     def _normalize_polygon_ring(ring: Any) -> list[tuple[float, float]] | None:
@@ -532,6 +603,10 @@ class BioTwinWorkbench(QMainWindow):
             return
         self.earth_surface_style = next_style
         self._render_earth_base(reset_camera=False)
+        if next_style == EARTH_STYLE_DATA_DRIVEN:
+            source = self.landmask_source_label
+            self.statusBar().showMessage(f"Earth style set to {label} ({source}).")
+            return
         self.statusBar().showMessage(f"Earth style set to {label}.")
 
     def _on_earth_rotate_toggled(self, checked: bool) -> None:
@@ -544,13 +619,24 @@ class BioTwinWorkbench(QMainWindow):
         self.earth_clouds_enabled = bool(checked)
         self._apply_cloud_visibility()
         self._sync_earth_animation_timer()
-        if checked and self.cloud_mesh is not None:
-            cloud_alpha = self._build_cloud_alpha(self.cloud_mesh, phase=self.earth_cloud_phase)
-            self.cloud_mesh.point_data["cloud_alpha"] = cloud_alpha
-            self.cloud_mesh.Modified()
+        if checked:
+            self._refresh_cloud_alpha(render=False)
         self.plotter.render()
         state = "ON" if checked else "OFF"
         self.statusBar().showMessage(f"Cloud layer {state}.")
+
+    def _on_cloud_speed_changed(self, value: float) -> None:
+        self.cloud_speed_multiplier = max(CLOUD_SPEED_MIN, min(CLOUD_SPEED_MAX, float(value)))
+        self._sync_earth_animation_timer()
+        self.statusBar().showMessage(f"Cloud speed x{self.cloud_speed_multiplier:.2f}")
+
+    def _on_cloud_intensity_changed(self, value: float) -> None:
+        self.cloud_intensity_multiplier = max(
+            CLOUD_INTENSITY_MIN,
+            min(CLOUD_INTENSITY_MAX, float(value)),
+        )
+        self._refresh_cloud_alpha(render=self.earth_clouds_enabled)
+        self.statusBar().showMessage(f"Cloud intensity x{self.cloud_intensity_multiplier:.2f}")
 
     def _build_toolbar(self) -> None:
         toolbar = QToolBar("Workbench Tools", self)
@@ -597,6 +683,24 @@ class BioTwinWorkbench(QMainWindow):
         self.earth_cloud_checkbox.setChecked(self.earth_clouds_enabled)
         self.earth_cloud_checkbox.toggled.connect(self._on_earth_clouds_toggled)
         toolbar.addWidget(self.earth_cloud_checkbox)
+        toolbar.addWidget(QLabel("Cloud Speed"))
+        self.cloud_speed_spinbox = QDoubleSpinBox()
+        self.cloud_speed_spinbox.setDecimals(2)
+        self.cloud_speed_spinbox.setRange(CLOUD_SPEED_MIN, CLOUD_SPEED_MAX)
+        self.cloud_speed_spinbox.setSingleStep(0.1)
+        self.cloud_speed_spinbox.setValue(self.cloud_speed_multiplier)
+        self.cloud_speed_spinbox.valueChanged.connect(self._on_cloud_speed_changed)
+        self.cloud_speed_spinbox.setToolTip("Cloud animation speed multiplier.")
+        toolbar.addWidget(self.cloud_speed_spinbox)
+        toolbar.addWidget(QLabel("Cloud Intensity"))
+        self.cloud_intensity_spinbox = QDoubleSpinBox()
+        self.cloud_intensity_spinbox.setDecimals(2)
+        self.cloud_intensity_spinbox.setRange(CLOUD_INTENSITY_MIN, CLOUD_INTENSITY_MAX)
+        self.cloud_intensity_spinbox.setSingleStep(0.1)
+        self.cloud_intensity_spinbox.setValue(self.cloud_intensity_multiplier)
+        self.cloud_intensity_spinbox.valueChanged.connect(self._on_cloud_intensity_changed)
+        self.cloud_intensity_spinbox.setToolTip("Cloud opacity and coverage multiplier.")
+        toolbar.addWidget(self.cloud_intensity_spinbox)
 
     def _add_dock(self, title: str, widget: QWidget, area: Qt.DockWidgetArea) -> None:
         dock = QDockWidget(title, self)
