@@ -323,6 +323,8 @@ Desktop Workbench (PySide6 + PyVista):
 - Workbench acilisinda globe artik stilize `kita/okyanus` renk dagilimi ve yari-seffaf atmosfer kabugu ile gelir.
 - Toolbar'daki `Earth` secicisi ile `Stylized` ve `Data-driven` modlari arasinda gecis yapilabilir.
 - `Data-driven` mod, `examples/world_landmask_coarse.geojson` dosyasindaki kara maskesini kullanir.
+- Toolbar'da `Auto Rotate` secimi acikken dunya kabugu surekli doner; kapatilarak sabitlenebilir.
+- Toolbar'da `Clouds` secimi ile atmosfer ustundeki dinamik bulut katmani acilip kapatilabilir.
 - Layer Tree'de volume katmani secildiginde Properties panelinde Layer Inspector acilir.
 - Layer Inspector: `t`/`z` dilimi, `opacity`, `palette`, `Play Timeline/Pause Playback`, `Playback Speed`, `Prefetch adjacent t slices`, `Prefetch Radius`, `Reset Cache` ve `Reload Slice` kontrollerini sunar.
 - Toolbar'da `Reset All Caches` aksiyonu tum layer cache bellegini tek tikla temizler.

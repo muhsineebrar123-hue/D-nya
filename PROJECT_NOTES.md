@@ -3983,3 +3983,24 @@ Next suggested step:
   - .venv/Scripts/python.exe -m pytest -q -> 85 passed, 1 skipped.
 - Next suggested step:
   - Commit and push hotfix to feat/world-twin-major-pack, rerun PR #2 CI, then proceed to approval and merge when required checks are green.
+### 2026-02-26 (Workbench visual progression: auto-rotate + dynamic cloud layer controls)
+- Date:
+  - 2026-02-26
+- What changed:
+  - Extended Workbench globe rendering in src/workbench/main.py with animated cloud shell and earth rotation loop.
+  - Added new Earth toolbar controls:
+    - Auto Rotate (on/off)
+    - Clouds (on/off)
+  - Added animation timer and safe start/stop synchronization with UI toggles and app shutdown.
+  - Updated README Workbench section to document the new controls.
+- Why it changed:
+  - User requested larger visible progress toward real-world globe feel and faster momentum in the main path; rotating earth plus dynamic clouds makes the desktop demo look materially closer to target.
+- Which files were touched:
+  - src/workbench/main.py
+  - README.md
+  - PROJECT_NOTES.md
+- Validation:
+  - .venv/Scripts/python.exe -m ruff check src/workbench/main.py README.md -> passed.
+  - .venv/Scripts/python.exe -m pytest -q tests/test_workbench_algorithms.py tests/test_workbench_job_lifecycle.py -> 9 passed.
+- Next suggested step:
+  - Replace coarse landmask with higher-fidelity coastline data and add optional cloud speed/intensity sliders for demo-ready realism tuning.

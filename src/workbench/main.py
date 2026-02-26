@@ -72,6 +72,11 @@ EARTH_STYLE_ID_TO_LABEL = {
     EARTH_STYLE_STYLIZED: "Stylized",
     EARTH_STYLE_DATA_DRIVEN: "Data-driven",
 }
+EARTH_ANIMATION_INTERVAL_MS = 70
+EARTH_ROTATION_STEP_DEG = 0.18
+EARTH_CLOUD_PHASE_STEP = 0.05
+EARTH_CLOUD_RADIUS = 1.023
+EARTH_CLOUD_OPACITY_MAX = 0.42
 
 
 class BioTwinWorkbench(QMainWindow):
@@ -83,6 +88,15 @@ class BioTwinWorkbench(QMainWindow):
         self.earth_surface_style = EARTH_STYLE_STYLIZED
         self.landmask_polygons_cache: list[list[tuple[float, float]]] | None = None
         self.earth_style_combo: QComboBox | None = None
+        self.earth_rotate_checkbox: QCheckBox | None = None
+        self.earth_cloud_checkbox: QCheckBox | None = None
+        self.earth_rotate_enabled = True
+        self.earth_clouds_enabled = True
+        self.earth_cloud_phase = 0.0
+        self.base_earth_actor: Any | None = None
+        self.atmosphere_actor: Any | None = None
+        self.cloud_actor: Any | None = None
+        self.cloud_mesh: pv.PolyData | None = None
 
         self.plotter = QtInteractor(self)
         self.setCentralWidget(self.plotter)
@@ -209,6 +223,11 @@ class BioTwinWorkbench(QMainWindow):
         self.diagnostics_timer.start()
         self._refresh_diagnostics_panel()
 
+        self.earth_animation_timer = QTimer(self)
+        self.earth_animation_timer.setInterval(EARTH_ANIMATION_INTERVAL_MS)
+        self.earth_animation_timer.timeout.connect(self._tick_earth_animation)
+        self._sync_earth_animation_timer()
+
         self.fetch_algorithms()
 
     def _setup_viewport(self) -> None:
@@ -223,7 +242,7 @@ class BioTwinWorkbench(QMainWindow):
         else:
             sphere.point_data["surface_rgb"] = self._build_stylized_earth_surface_rgb(sphere)
 
-        self.plotter.add_mesh(
+        self.base_earth_actor = self.plotter.add_mesh(
             sphere,
             scalars="surface_rgb",
             rgb=True,
@@ -233,7 +252,7 @@ class BioTwinWorkbench(QMainWindow):
             name="base_earth",
         )
         atmosphere = pv.Sphere(radius=1.04, theta_resolution=96, phi_resolution=96)
-        self.plotter.add_mesh(
+        self.atmosphere_actor = self.plotter.add_mesh(
             atmosphere,
             color="#72b7ff",
             opacity=0.14,
@@ -241,9 +260,88 @@ class BioTwinWorkbench(QMainWindow):
             specular=0.05,
             name="atmosphere_shell",
         )
+
+        cloud_shell = pv.Sphere(radius=EARTH_CLOUD_RADIUS, theta_resolution=96, phi_resolution=96)
+        cloud_alpha = self._build_cloud_alpha(cloud_shell, phase=self.earth_cloud_phase)
+        cloud_shell.point_data["cloud_alpha"] = cloud_alpha
+        self.cloud_mesh = cloud_shell
+        self.cloud_actor = self.plotter.add_mesh(
+            cloud_shell,
+            scalars="cloud_alpha",
+            cmap="Greys",
+            clim=[0.0, EARTH_CLOUD_OPACITY_MAX],
+            opacity=cloud_alpha,
+            smooth_shading=True,
+            ambient=0.95,
+            diffuse=0.05,
+            specular=0.0,
+            show_scalar_bar=False,
+            name="cloud_shell",
+        )
+        self._apply_cloud_visibility()
+        self._sync_earth_animation_timer()
         if reset_camera:
             self.plotter.reset_camera()
         else:
+            self.plotter.render()
+
+    @staticmethod
+    def _build_cloud_alpha(sphere: pv.PolyData, *, phase: float) -> np.ndarray:
+        points = np.asarray(sphere.points, dtype=np.float64)
+        if points.size == 0:
+            return np.zeros((0,), dtype=np.float32)
+
+        lengths = np.linalg.norm(points, axis=1)
+        safe_lengths = np.where(lengths <= 1e-9, 1.0, lengths)
+        unit = points / safe_lengths[:, np.newaxis]
+        lon = np.arctan2(unit[:, 1], unit[:, 0])
+        lat = np.arcsin(np.clip(unit[:, 2], -1.0, 1.0))
+
+        banding = np.sin((lon + (phase * 1.7)) * 3.1)
+        swirl = np.cos((lat * 5.3) - (phase * 2.1))
+        eddy = np.sin((lon * 7.4) + (lat * 3.6) + (phase * 2.7))
+        intensity = 0.46 + (0.22 * banding) + (0.17 * swirl) + (0.15 * eddy)
+        mask = np.clip((intensity - 0.40) / 0.34, 0.0, 1.0)
+        mask = np.power(mask, 1.8)
+
+        polar_damping = 1.0 - (
+            np.clip(np.abs(lat) - np.deg2rad(70.0), 0.0, np.deg2rad(20.0)) / np.deg2rad(20.0) * 0.25
+        )
+        cloud_alpha = np.clip(mask * polar_damping * EARTH_CLOUD_OPACITY_MAX, 0.0, EARTH_CLOUD_OPACITY_MAX)
+        return cloud_alpha.astype(np.float32)
+
+    def _apply_cloud_visibility(self) -> None:
+        if self.cloud_actor is None:
+            return
+        self.cloud_actor.SetVisibility(1 if self.earth_clouds_enabled else 0)
+
+    def _sync_earth_animation_timer(self) -> None:
+        timer = getattr(self, "earth_animation_timer", None)
+        if timer is None:
+            return
+        should_run = bool(self.earth_rotate_enabled or self.earth_clouds_enabled)
+        if should_run and not timer.isActive():
+            timer.start()
+        if not should_run and timer.isActive():
+            timer.stop()
+
+    def _tick_earth_animation(self) -> None:
+        updated = False
+        if self.earth_rotate_enabled:
+            for actor in (self.base_earth_actor, self.atmosphere_actor, self.cloud_actor):
+                if actor is None:
+                    continue
+                actor.RotateZ(EARTH_ROTATION_STEP_DEG)
+                updated = True
+
+        if self.earth_clouds_enabled and self.cloud_mesh is not None:
+            self.earth_cloud_phase = (self.earth_cloud_phase + EARTH_CLOUD_PHASE_STEP) % (2.0 * np.pi)
+            cloud_alpha = self._build_cloud_alpha(self.cloud_mesh, phase=self.earth_cloud_phase)
+            self.cloud_mesh.point_data["cloud_alpha"] = cloud_alpha
+            self.cloud_mesh.Modified()
+            updated = True
+
+        if updated:
             self.plotter.render()
 
     @staticmethod
@@ -436,6 +534,24 @@ class BioTwinWorkbench(QMainWindow):
         self._render_earth_base(reset_camera=False)
         self.statusBar().showMessage(f"Earth style set to {label}.")
 
+    def _on_earth_rotate_toggled(self, checked: bool) -> None:
+        self.earth_rotate_enabled = bool(checked)
+        self._sync_earth_animation_timer()
+        state = "ON" if checked else "OFF"
+        self.statusBar().showMessage(f"Earth auto-rotate {state}.")
+
+    def _on_earth_clouds_toggled(self, checked: bool) -> None:
+        self.earth_clouds_enabled = bool(checked)
+        self._apply_cloud_visibility()
+        self._sync_earth_animation_timer()
+        if checked and self.cloud_mesh is not None:
+            cloud_alpha = self._build_cloud_alpha(self.cloud_mesh, phase=self.earth_cloud_phase)
+            self.cloud_mesh.point_data["cloud_alpha"] = cloud_alpha
+            self.cloud_mesh.Modified()
+        self.plotter.render()
+        state = "ON" if checked else "OFF"
+        self.statusBar().showMessage(f"Cloud layer {state}.")
+
     def _build_toolbar(self) -> None:
         toolbar = QToolBar("Workbench Tools", self)
         self.addToolBar(Qt.TopToolBarArea, toolbar)
@@ -472,6 +588,15 @@ class BioTwinWorkbench(QMainWindow):
         self.earth_style_combo.setCurrentText(EARTH_STYLE_ID_TO_LABEL[self.earth_surface_style])
         self.earth_style_combo.currentTextChanged.connect(self._on_earth_style_changed)
         toolbar.addWidget(self.earth_style_combo)
+        toolbar.addSeparator()
+        self.earth_rotate_checkbox = QCheckBox("Auto Rotate")
+        self.earth_rotate_checkbox.setChecked(self.earth_rotate_enabled)
+        self.earth_rotate_checkbox.toggled.connect(self._on_earth_rotate_toggled)
+        toolbar.addWidget(self.earth_rotate_checkbox)
+        self.earth_cloud_checkbox = QCheckBox("Clouds")
+        self.earth_cloud_checkbox.setChecked(self.earth_clouds_enabled)
+        self.earth_cloud_checkbox.toggled.connect(self._on_earth_clouds_toggled)
+        toolbar.addWidget(self.earth_cloud_checkbox)
 
     def _add_dock(self, title: str, widget: QWidget, area: Qt.DockWidgetArea) -> None:
         dock = QDockWidget(title, self)
@@ -2964,6 +3089,8 @@ class BioTwinWorkbench(QMainWindow):
             self.poll_timer.stop()
         if self.diagnostics_timer.isActive():
             self.diagnostics_timer.stop()
+        if self.earth_animation_timer.isActive():
+            self.earth_animation_timer.stop()
         self.prefetch_executor.shutdown(wait=False, cancel_futures=True)
         super().closeEvent(event)
 
